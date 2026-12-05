@@ -1,0 +1,49 @@
+# code-quality standards 1.0.0 · Python preset (ruff + pyright). /code-quality-rules merges these
+# tables into the project's pyproject.toml, after asking. Limits come from the standards block.
+
+[tool.ruff]
+target-version = "py312"            # set from the project's requires-python when it has one
+extend-exclude = ["**/generated/**"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",   # pycodestyle, pyflakes
+  "I",             # import order
+  "N",             # PEP 8 naming
+  "D",             # docstrings (Google convention below)
+  "UP",            # modern syntax for the target version
+  "B",             # likely bugs
+  "BLE",           # no blind except
+  "S",             # security (bandit)
+  "C90",           # cyclomatic complexity
+  "PLR",           # refactor limits: arguments, statements, branches, magic values
+  "SIM",           # simpler forms
+  "RUF",           # ruff's own checks
+  "PT",            # pytest style
+  "LOG", "G",      # logging: no f-strings in log calls
+  "DTZ",           # no naive datetimes
+  "T20",           # no print outside entry points
+]
+ignore = [
+  "D100", "D104",  # module and package docstrings: a 🟡 suggestion (DOC-HEADER), not a gate
+  "D105", "D107",  # magic methods and __init__: the class docstring covers them
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["D", "S101", "PLR2004"]
+"**/tests/**" = ["D", "S101", "PLR2004"]
+"**/conftest.py" = ["D", "S101"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+max-args = 5                        # limits.params
+max-statements = 50                 # statements, not lines: not compared with limits.function_lines
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15                 # limits.complexity (cyclomatic; the rule's limit is cognitive)
+
+[tool.pyright]
+typeCheckingMode = "strict"         # "standard" for an existing codebase, tightened as files change
+pythonVersion = "3.12"

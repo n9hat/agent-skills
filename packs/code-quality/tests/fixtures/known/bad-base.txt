@@ -1,0 +1,2 @@
+check.mjs: unknown base: --base (or the default branch) names no commit in this repository
+exit 2

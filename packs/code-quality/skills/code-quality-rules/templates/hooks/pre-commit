@@ -1,0 +1,12 @@
+#!/bin/sh
+# code-quality standards 1.0.0 · format check, lint, types, migrations, OpenAPI and other gates on the staged files.
+# For .githooks/pre-commit (then: git config core.hooksPath .githooks) or .husky/pre-commit.
+root="$(git rev-parse --show-toplevel)" || exit 1
+script="$root/.claude/skills/code-quality-check/scripts/check.mjs"
+if [ ! -f "$script" ]; then
+  echo "code-quality: gates not run: $script is missing (commit .claude/skills/code-quality-check/)" >&2
+  exit 0
+fi
+# A whole-project gate (types) refuses while tracked files outside the commit have unstaged edits:
+# stage them or run `git stash --keep-index`, then commit again.
+exec node "$script" gate --staged --repo "$root"

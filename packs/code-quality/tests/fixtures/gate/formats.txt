@@ -1,0 +1,27 @@
+app/a.py:3:5: TOKEN1234 secret
+app/a.py:4:    AKIA12345 is the value
+app/a.py:5: warning: foo  [hunter2]
+app/a.py:6:1: msg [Error/LEAK-G2-unixtail]
+app/a.py:7:1 F401 unused import
+app/a.py:8:1: E501 Line too long
+app/a.py:9: error: Incompatible types  [assignment]
+app/LEAK1abc/../a.py:10:1: F401 x
+Dockerfile:3 DL3008 warning: Pin versions
+m.sql:0:14: warning: prefer-robust-stmts missing `if not exists`
+m.sql:0:15: warning: my-secret-leakword here
+warning[require-lock-timeout]: missing `set lock_timeout`
+  ╭▸ m.sql:1:1
+[warn] app/b.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+== [m.sql] FAIL
+L:   2 | P:   1 | CP01 | Keywords must be consistently upper case.
+L:   3 | P:   1 | LEAK9 | x
+  /ABS/app/a.py:11:10 - error: Type "Literal['a']" is not assignable
+    "Literal['a']" is not assignable to "int" (reportAssignmentType)
+In tools/s.sh line 3:
+echo $x
+     ^-- SC2086 (info): Double quote to prevent globbing
+app/b.ts
+  1:7  error  Unexpected token  LEAK-G1-stylish
+  2:3  error  'x' is never used  no-unused-vars
+  3:3  error  Unexpected any  @typescript-eslint/no-explicit-any

@@ -3,6 +3,8 @@
 # It stages the result and stops: committing and pushing stay with you.
 # Exit codes: 0 staged and ready to commit, 1 refused or failed, 2 usage error.
 set -eu
+# One meaning for "letters" in the name check below, whatever the shell and language settings.
+LC_ALL=C; export LC_ALL
 
 usage() {
   cat >&2 <<'EOF'
@@ -32,6 +34,15 @@ done
 [ -n "$source_branch" ] || usage
 [ -n "$into" ] || into="feature/${source_branch#bridge/}"
 
+# These names go into commands this script prints for you to copy. Git allows shell characters in
+# a branch name (; $ | & and more), so only plain names are accepted: letters, digits and . _ / @ + -
+plain() { case "$1" in ''|-*|*[!A-Za-z0-9._/@+-]*) return 1 ;; esac; }
+for name in "$source_branch" "$into" "$base"; do
+  plain "$name" || die "'$name' has characters this script does not put into a command (allowed: letters, digits and . _ / @ + -); rename the branch, or name another with --into or --base"
+done
+# For a name the script did not choose (the branch you are on): single quotes, safe to paste.
+quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a Git repository"
 cd "$root" || die "cannot enter $root"
 
@@ -40,12 +51,12 @@ cd "$root" || die "cannot enter $root"
 
 # Fetch the base's remote when it has one (origin/main); a local base (main) is used as is.
 base_remote="${base%%/*}"
-if [ "$base_remote" != "$base" ] && git remote | grep -qx "$base_remote"; then
+if [ "$base_remote" != "$base" ] && git remote | grep -qFx "$base_remote"; then
   git fetch --quiet "$base_remote" || die "could not fetch $base_remote"
 fi
 # The new branch is pushed where the bridge branch lives (origin in a fork, not upstream).
 remote="$(git config "branch.$source_branch.remote" || echo origin)"
-if ! git remote | grep -qx "$remote"; then
+if ! git remote | grep -qFx "$remote" || ! plain "$remote"; then
   remote="<remote>"
 elif [ "$remote" != "$base_remote" ]; then
   git fetch --quiet "$remote" \
@@ -72,12 +83,15 @@ git rev-parse -q --verify "$base^{commit}" >/dev/null || die "no base named $bas
 
 patch="$(mktemp)"
 trap 'rm -f "$patch"' EXIT
-git diff --binary "$base...$source_branch" -- . ':(exclude).bridge' > "$patch"
+# The patch has one form whatever the user's git settings say (no colour, no external diff tool,
+# the usual a/ and b/ prefixes): any other form does not apply, or comes out empty.
+git -c diff.noprefix=false -c diff.mnemonicPrefix=false diff --binary --no-color --no-ext-diff --no-textconv \
+  --src-prefix=a/ --dst-prefix=b/ "$base...$source_branch" -- . ':(exclude).bridge' > "$patch"
 [ -s "$patch" ] || die "$source_branch has no changes to promote outside .bridge/"
 
 # The undo drops the staged copy first; otherwise switching back can refuse to overwrite it.
 if start="$(git symbolic-ref -q --short HEAD)"; then
-  back="git switch $start"
+  if plain "$start"; then back="git switch $start"; else back="git switch $(quoted "$start")"; fi
 else
   back="git switch --detach $(git rev-parse HEAD)"
 fi
@@ -100,6 +114,6 @@ cat <<EOF
 
 Ready. Review with 'git diff --cached', then:
   git commit -m "<what the work does>"
-  git push -u $remote $into    # open the pull request from this branch
-After it is merged, delete $source_branch locally and on the remote.
+  git push -u $remote $into
+Open the pull request from this branch. After it is merged, delete $source_branch locally and on the remote.
 EOF

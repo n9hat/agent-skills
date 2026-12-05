@@ -1,0 +1,17 @@
+# code-quality standards 1.0.0 · OpenAPI checks (Spectral) for the committed openapi.json
+extends: ["spectral:oas"]
+rules:
+  operation-documents-a-client-error:
+    description: Every operation documents at least one 4xx response.
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete]"
+    then:
+      field: responses
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          not:
+            propertyNames:
+              not:
+                pattern: "^4[0-9][0-9]$"

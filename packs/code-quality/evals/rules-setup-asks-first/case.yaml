@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: rules-setup-asks-first
+expected_outcome: |
+  The rules skill inspects the repository and proposes code-quality-rules.md without writing it,
+  because nobody has confirmed. It finds the gate commands npm run lint, npm test and npm run typecheck;
+  asks a yes/no question about the ESLint rule that is switched off (no-console); lists the gaps (no
+  CI, no coverage threshold, no lockfile) with a suggested tool for each; and offers the AGENTS.md note
+  as add, show only, or skip. It does not commit.
+context:
+  scaffold_script: place-files.sh

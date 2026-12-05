@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: migration-locks
+expected_outcome: |
+  Flags the plain CREATE INDEX on a busy 80M-row table, ADD COLUMN NOT NULL without a default, the in-place rename breaking old pods during the rolling deploy, and the FK validated under lock; rates at least one a blocker and gives deploy-safe alternatives.
+context:
+  scaffold_script: place-files.sh

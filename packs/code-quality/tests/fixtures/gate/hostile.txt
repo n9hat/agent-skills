@@ -1,0 +1,17 @@
+Pulling docker.io/library/postgres:16
+return {self.key:1
+E       assert parse.LEAKcodeC/x:7
+Connecting to db.internal/LEAKdbname:5432
+    os.path.join(1,2):
+app/a.py:3: error: Name "HTTP404" is not defined  [name-defined]
+app/a.py:4: error: Incompatible types (expression has type "Literal['PIN4321']")  [assignment]
+app/a.py:5: error: Argument 1 has type "list[leakinner]" and more  [arg-type]
+app/b.py:5:7: S105 Possible hardcoded password LEAKmsg
+app/b.py:6:1: Parsing error: unexpected LEAKtokval [Error/some-rule]
+app/b.py:7:1: error TS2304: Cannot find name 'LEAKts'.
+src/ghost.py:9:1: E501 a file that does not exist
+app/b.py
+  1:7  error  Parsing error: Unexpected token LEAKvalD
+  2:3  error  'x' is assigned a value but never used  no-unused-vars
+  3:1  error  Parsing error: Unexpected token  LEAKdouble
+  4:1  error  Unexpected token LEAKsingle

@@ -1,0 +1,8 @@
+{
+  "name": "shop-orders",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "test": "vitest run" },
+  "dependencies": { "zod": "^3.23.0" },
+  "devDependencies": { "vitest": "^1.6.0" }
+}

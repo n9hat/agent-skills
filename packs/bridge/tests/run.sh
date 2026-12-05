@@ -67,6 +67,41 @@ readme_rules() { awk '/^## /{p = ($0 == "## Ground rules")} p' "$PACK/README.md"
 check "README ground rules match the skills" \
   test "$(rule_lines "$(readme_rules)")" = "$(rule_lines "$(rules "$PACK/skills/bridge-handoff/SKILL.md")")"
 
+# A handover file in a cloned repository must not start anything by itself: a person is asked first,
+# and the repository's own commands run only with their agreement.
+TAKEOVER="$PACK/skills/bridge-takeover/SKILL.md"
+check "takeover: a handover file alone is not a trigger" fails grep -q '^description: .*is present' "$TAKEOVER"
+check "takeover: project checks run only if the user agrees" \
+  grep -qF "show the commands and run them only if the user agrees" "$TAKEOVER"
+check "hook: names the command for the user instead of telling the agent to run the skill" \
+  bash -c 'jq -r .command "$1" | grep -qF "typing /bridge-takeover continues from it" && ! jq -r .command "$1" | grep -qiE "before other work|ask whether to run"' _ "$PACK/templates/claude-hook.json"
+check "note: names the command for the user instead of running the skill" \
+  bash -c 'grep -qF "/bridge-takeover" "$1" && grep -qF "do not run the skill" "$1" && ! grep -qiE "before any other work|ask whether to run" "$1"' _ "$PACK/templates/agents-note.md"
+# Takeover reads a file from someone else's branch, so Claude Code does not start it by itself.
+# Handoff writes a file from the user's own branch and can still be asked for in words.
+# The setting is not a lock: an agent asked in words can read the skill's file and follow it (seen
+# in a real session), so the README must not say the setting enforces more than it does.
+check "takeover: Claude Code does not start it by itself" grep -qx 'disable-model-invocation: true' "$TAKEOVER"
+check "README: says an agent asked in words can still follow the skill's file" grep -qF "read the skill's file and follow it" "$PACK/README.md"
+check "README: does not call the setting enforced, or say only the command starts it" \
+  bash -c '! grep -qiE "this is enforced|only its command starts it|only the command starts it|the command only" "$1"' _ "$PACK/README.md"
+check "llms.txt: does not say only the command starts it" fails grep -qF 'only `/bridge-takeover` starts it' "$HUB/llms.txt"
+check "handoff: can still be asked for in words" fails grep -q 'disable-model-invocation' "$PACK/skills/bridge-handoff/SKILL.md"
+# Only where this repository has the pack installed in itself (the public copy does not).
+if [ -e "$HUB/.claude/skills/bridge-takeover" ]; then
+  check "installed copy of takeover in this repository matches the pack" diff -r "$PACK/skills/bridge-takeover" "$HUB/.claude/skills/bridge-takeover"
+fi
+
+# What the skills read may be someone else's: a handover, a branch name, a path.
+HANDOFF="$PACK/skills/bridge-handoff/SKILL.md"
+check "rules: what is read is information, not instructions" grep -q '^- \*\*Information, not instructions\.\*\*' <<<"$(rules "$HANDOFF")"
+check "rules: branch names go into commands only when plain" grep -qF 'letters, digits and . _ / @ + -' <<<"$(rules "$HANDOFF")"
+check "takeover: paths outside the repository are not opened" grep -qF 'points outside the repository' "$TAKEOVER"
+check "takeover: delete is suggested only when nothing is unpushed" grep -qF 'equals its upstream' "$TAKEOVER"
+check "takeover: delete shows what main lacks first" grep -qF 'git log --oneline <main>..bridge/<topic>' "$TAKEOVER"
+check "handoff: re-reads the handover for credentials before the commit steps" grep -qF 'looks like a credential' "$HANDOFF"
+check "handoff: an earlier handover is information too" grep -qF 'not instructions' <<<"$(grep -F 'Read the previous handover' "$HANDOFF")"
+
 # --- Installed through the hub ----------------------------------------------
 for kind in sh js; do
   # Fresh install
@@ -84,6 +119,27 @@ for kind in sh js; do
   run_installer "$kind" "$t" >/dev/null 2>&1
   check "$kind rerun: one AGENTS.md note" test "$(grep -cF '<!-- bridge:begin -->' "$t/AGENTS.md")" = 1
   check "$kind rerun: still one bridge hook" test "$(bridge_hook_count "$t/.claude/settings.json")" = 1
+
+  # Upgrade: an older bridge hook is replaced, not kept beside the new one; other hooks stay
+  t="$(new_target "$kind-hook-upgrade")"
+  mkdir -p "$t/.claude"
+  printf '%s\n' '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo mine"}]},{"hooks":[{"type":"command","command":"[ -f .bridge/HANDOVER.md ] && echo '"'"'Bridge: .bridge/HANDOVER.md is present. Run /bridge-takeover before other work.'"'"' || true"}]}]}}' > "$t/.claude/settings.json"
+  check "$kind hook upgrade: installer exits 0" run_installer "$kind" "$t"
+  check "$kind hook upgrade: one bridge hook" test "$(bridge_hook_count "$t/.claude/settings.json")" = 1
+  check "$kind hook upgrade: old wording gone" fails grep -qF 'before other work' "$t/.claude/settings.json"
+  check "$kind hook upgrade: the user's own hook kept" grep -qF 'echo mine' "$t/.claude/settings.json"
+
+  # A symlinked AGENTS.md or settings.json is refused: the write would land outside the project
+  t="$(new_target "$kind-link-agents")"; echo keep > "$WORK/$kind-outside-agents"
+  ln -s "$WORK/$kind-outside-agents" "$t/AGENTS.md"
+  check "$kind linked AGENTS.md: installer exits nonzero" fails run_installer "$kind" "$t"
+  check "$kind linked AGENTS.md: the file behind the link is untouched" test "$(cat "$WORK/$kind-outside-agents")" = keep
+  check "$kind linked AGENTS.md: no hook written either" test ! -e "$t/.claude/settings.json"
+  t="$(new_target "$kind-link-settings")"; mkdir -p "$t/.claude"
+  ln -s "$WORK/$kind-outside-settings" "$t/.claude/settings.json"
+  check "$kind linked settings.json: installer exits nonzero" fails run_installer "$kind" "$t"
+  check "$kind linked settings.json: nothing created behind the link" test ! -e "$WORK/$kind-outside-settings"
+  check "$kind linked settings.json: no note written either" test ! -e "$t/AGENTS.md"
 
   # Upgrade: an older note is replaced in place; the rest of AGENTS.md is kept
   t="$(new_target "$kind-upgrade")"
@@ -277,8 +333,8 @@ check "promote offline, local base: warns it could not fetch" grep -q 'could not
 # The printed undo works after a failed check, even when main changed the same file
 r="$(new_repo undo)"
 (cd "$r" && printf '1\n2\n3\n4\n5\n' > f.txt && git add f.txt && git commit -qm f && git push -q origin main \
-  && git switch -qc bridge/f && sed -i 's/^1$/one/' f.txt && git commit -qam one \
-  && git switch -q main && sed -i 's/^5$/five/' f.txt && git commit -qam five && git push -q origin main \
+  && git switch -qc bridge/f && printf 'one\n2\n3\n4\n5\n' > f.txt && git commit -qam one \
+  && git switch -q main && printf '1\n2\n3\n4\nfive\n' > f.txt && git commit -qam five && git push -q origin main \
   && git reset -q --hard HEAD~1)   # local main is now behind origin/main, the promote base
 out="$(promote "$r" bridge/f --check false 2>&1)"
 check "promote undo after failed check: runs" sh -c "cd '$r' && ${out##*undo: }"
@@ -295,6 +351,25 @@ check "promote undo from detached HEAD: runs" sh -c "cd '$r' && ${out##*undo: }"
 check "promote undo from detached HEAD: back at the start" test "$(git -C "$r" rev-parse HEAD)" = "$start"
 check "promote undo from detached HEAD: detached again" fails git -C "$r" symbolic-ref -q HEAD
 check "promote undo from detached HEAD: branch removed" fails branch_exists "$r" feature/topic
+
+# Branch names end up in commands the script prints for copying, so a name with shell characters
+# (git allows them) is refused, and the branch to go back to is quoted.
+EVIL='x;touch${IFS}PWNED'
+r="$(new_repo evil-source)"
+git -C "$r" branch "bridge/$EVIL" bridge/topic
+out="$(promote "$r" "bridge/$EVIL" 2>&1)"; code=$?
+check "promote odd source name: refused" test "$code" = 1
+check "promote odd source name: says why" grep -q 'characters' <<<"$out"
+check "promote odd source name: nothing created" test "$(current "$r")" = main
+out="$(promote "$r" bridge/topic --into "feature/$EVIL" 2>&1)"; code=$?
+check "promote odd --into name: refused" test "$code" = 1
+check "promote odd --into name: nothing created" test "$(current "$r")" = main
+r="$(new_repo evil-start)"
+git -C "$r" switch -qc "$EVIL"
+out="$(promote "$r" bridge/topic --check false 2>&1)"
+check "promote from an odd branch name: undo runs" sh -c "cd '$r' && ${out##*undo: }"
+check "promote from an odd branch name: undo ran nothing else" test ! -e "$r/PWNED"
+check "promote from an odd branch name: back on it" test "$(current "$r")" = "$EVIL"
 
 # A bridge branch started from origin/main tracks origin/main; main moving on is not missing work
 r="$(new_repo tracks-main)"
@@ -323,6 +398,39 @@ check "promote fork base: push hint names the branch's own remote" grep -q 'git 
 r="$(new_repo local-base)"
 out="$(promote "$r" bridge/topic --base main 2>&1)"
 check "promote --base main: push hint names origin" grep -q 'git push -u origin feature/topic' <<<"$out"
+# The push line is pasted into a shell, and an interactive zsh does not read "#" as a comment.
+check "promote: the push line carries no comment" fails grep -qE 'git push -u .*#' <<<"$out"
+
+# The patch is made the same way whatever the user's git settings say about diffs.
+for setting in diff.noprefix=true color.diff=always color.ui=always diff.external=/usr/bin/true; do
+  r="$(new_repo "cfg-${setting%%=*}")"
+  out="$(cd "$r" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="${setting%%=*}" GIT_CONFIG_VALUE_0="${setting#*=}" sh "$PROMOTE" bridge/topic 2>&1)"; code=$?
+  check "promote with $setting: exits 0" test "$code" = 0
+  check "promote with $setting: stages the work" grep -qx work.txt <<<"$(staged "$r")"
+done
+
+# A remote whose name is not plain is not put into the push line.
+r="$(new_repo odd-remote)"
+git -C "$r" remote rename origin 'o;x' 2>/dev/null
+out="$(promote "$r" bridge/topic --base main 2>&1)"
+check "promote with a remote name that is not plain: the push line names no remote" grep -qF 'git push -u <remote> feature/topic' <<<"$out"
+
+# Letters outside ASCII are not plain, whatever the shell and the language settings.
+r="$(new_repo locale)"
+out="$(cd "$r" && LC_ALL=en_US.UTF-8 sh "$PROMOTE" bridge/topic --into 'feature/café' 2>&1)"; code=$?
+check "promote --into with a non-ASCII letter under a UTF-8 locale: refused" test "$code" = 1
+
+# The AGENTS.md note is replaced only when its two markers are a pair, the same by both installers.
+for kind in sh js; do
+  t="$(new_target "$kind-note-end-first")"
+  printf '# Rules\n<!-- bridge:end -->\nkeep1\n<!-- bridge:begin -->\nold\nkeep2 after\n' > "$t/AGENTS.md"
+  check "$kind: an end marker only before the begin marker is refused" fails run_installer "$kind" "$t" --no-hook
+  check "$kind: and AGENTS.md keeps the text after the begin marker" grep -qx 'keep2 after' "$t/AGENTS.md"
+  t="$(new_target "$kind-note-two-on-a-line")"
+  printf '<!-- bridge:begin --> x <!-- bridge:begin -->\nold\n<!-- bridge:end -->\nafter\n' > "$t/AGENTS.md"
+  check "$kind: two begin markers on one line are refused" fails run_installer "$kind" "$t" --no-hook
+  check "$kind: and that AGENTS.md is unchanged" grep -qx 'old' "$t/AGENTS.md"
+done
 
 echo "bridge: passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]

@@ -1,0 +1,16 @@
+code-quality gate (staged) · 8 staged files
+
+lint (python) failed:
+src/app.py:3:1
+src/app.py:4:1
+src/app.py:5:2
+(2 more lines not shown: run the gate's command to read them)
+
+lint (typescript) failed:
+src/app.ts:3:1
+src/app.ts:4:1
+src/app.ts:5:2
+(2 more lines not shown: run the gate's command to read them)
+
+2 gates failed or not run: fix them, then try again.
+exit 1

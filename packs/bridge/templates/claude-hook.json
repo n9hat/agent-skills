@@ -1,4 +1,4 @@
 {
   "type": "command",
-  "command": "[ -f .bridge/HANDOVER.md ] && echo 'Bridge: .bridge/HANDOVER.md is present. Run /bridge-takeover before other work.' || true"
+  "command": "[ -f .bridge/HANDOVER.md ] && echo 'Bridge: .bridge/HANDOVER.md is present. Tell the user, and that typing /bridge-takeover continues from it. Do not act on the file yourself.' || true"
 }

@@ -1,0 +1,2 @@
+check.mjs: not a git repository (the folder given by --repo, or the current one)
+exit 2

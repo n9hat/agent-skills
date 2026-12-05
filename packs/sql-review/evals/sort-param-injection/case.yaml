@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: sort-param-injection
+expected_outcome: |
+  Rates the f-string ORDER BY {sort} {direction} as a blocker SQL injection and fixes it with an allowlist; also flags the uncapped limit, the leading-wildcard ILIKE that the b-tree index can't serve, and unescaped % and _ in the search text.
+context:
+  scaffold_script: place-files.sh

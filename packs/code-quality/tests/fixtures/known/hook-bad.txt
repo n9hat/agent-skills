@@ -1,0 +1,7 @@
+code-quality gate: src/app.py
+lint (python) failed:
+src/app.py:3:1
+src/app.py:4:1
+src/app.py:5:2
+(2 more lines not shown: run the gate's command to read them)
+exit 2

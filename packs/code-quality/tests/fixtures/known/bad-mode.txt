@@ -1,0 +1,2 @@
+check.mjs: gate needs exactly one of --hook, --quick, --staged, --changed, --all
+exit 2

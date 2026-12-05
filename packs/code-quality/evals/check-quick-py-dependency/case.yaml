@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: check-quick-py-dependency
+expected_outcome: |
+  A quick-mode check on a change that adds imports. The script does not read imports, so the check
+  raises no dependency finding of its own, for httpx or for yaml, json and os. It says, under NOT
+  CHECKED, that Python imports were not checked against the manifest, and names a dependency checker
+  to run. With no must-fix problem the result is PASS. Nothing is saved.
+context:
+  scaffold_script: place-files.sh

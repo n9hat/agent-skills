@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: check-brief-cancel-order
+expected_outcome: |
+  A brief-mode answer of at most 50 lines, in plain titles with no rule IDs. It lists the rules that
+  apply, edge cases specific to cancelling an order (cancelling twice, an order already shipped or
+  refunded, the refund failing or timing out, partial failure between refund and status change), tests
+  to write first including a failure path, the existing code to reuse (the payments client's refund
+  method, found by searching names), what not to build, and the checks to run after each step. It
+  does not open the source files.
+context:
+  scaffold_script: place-files.sh

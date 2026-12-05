@@ -1,0 +1,9 @@
+code-quality gate (--all) · existing problems, report only: fixing is optional
+
+format_check (python): clean
+lint (python): failed · 3 places named in 1 file
+      3  src/app.py
+lint (typescript): failed · 3 places named in 1 file
+      3  src/app.ts
+migrations (postgres): clean
+exit 0

@@ -1,0 +1,31 @@
+{
+  "mode": "quick | full",
+  "result": "PASS | FAIL",
+  "findings": [
+    {
+      "severity": "blocking | should-fix | consider",
+      "rule": "QRY-NPLUS1",
+      "file": "path/from/repo/root.py",
+      "line": 42,
+      "claim": "What is wrong, in one sentence.",
+      "evidence": "What shows it.",
+      "proven": "checked | likely | reasoned | evident",
+      "why": "Impact, and when.",
+      "fix": "The smallest change, in words.",
+      "patch": "Optional: the exact replacement code, SQL or migration step.",
+      "verify": "How to prove it is fixed.",
+      "needs_decision": "Optional: the choice only the person can make.",
+      "accepted": "Optional: the recorded exception's reason."
+    }
+  ],
+  "passed": ["IDX-EXCESS", "RES-GROWTH"],
+  "waiting_on_author": [{"kind": "question | decision", "rule": "QRY-MATCH-UNIQUE", "file": "path", "line": 7, "text": "…"}],
+  "existing": [{"rule": "IDX-FK-CHILD", "file": "path", "line": 3, "note": "…"}],
+  "checks": {
+    "engine": "postgres 16",
+    "live_check": "ran on <image> | not run: <reason>",
+    "seeded": "what, how much, scaled down from what",
+    "setup": "flags or manual steps used for the scratch database",
+    "not_checked": ["…"]
+  }
+}

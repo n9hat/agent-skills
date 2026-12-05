@@ -1,17 +1,21 @@
 # Agent Skills
 
-> Installable SKILL.md skills for AI coding agents that hand work over through Git. The `bridge` pack writes a branch's working context into one committed file, `.bridge/HANDOVER.md` (`/bridge-handoff`), and reads it back on another machine or for another person (`/bridge-takeover`). Everyone keeps their own way of working. MIT licence. Current release: v0.1.3.
+> Installable packs of SKILL.md skills for AI coding agents; everyone keeps their own way of working. The `bridge` pack passes a branch's working context through Git in one committed file, `.bridge/HANDOVER.md` (`/bridge-handoff`, `/bridge-takeover`). The `code-quality` pack turns generic engineering rules into checks before, during and after coding (`/code-quality-rules`, `/code-quality-check`). The `sql-review` pack reviews database code for speed under load, resilience and injection, and can prove its main findings on a throwaway database (`/sql-review`). MIT licence. Current release: v0.2.0.
 
 ## Capabilities
 
 - `bridge-handoff`: inspects git status, diffs, stashes, branch log, contracts and build checks; writes `.bridge/HANDOVER.md` (goal, contracts, footprint, current state, local-only items, decisions, open questions, next steps). Replaces the previous handover and keeps what still holds. Does not commit or push on its own.
 - `bridge-takeover`: fetches, reads the handover, flags drift against the repo, checks contracts, and proposes the next three steps in the reader's workflow (tasks, beads, or a spec change). With no handover, rebuilds intent from commits and labels it "inferred". Waits for agreement before changing code.
+- `code-quality-rules`: writes `code-quality-rules.md` (generic engineering principles with limits, a standards block with gate commands and a file map, exceptions decided by yes/no, gaps); copies language and database guides (Python, FastAPI, TypeScript, NestJS, Express, React, Postgres, MySQL) into `docs/standards/`; offers tool presets, hooks and CI; adds an optional AGENTS.md note; asks before writing; never commits.
+- `code-quality-check`: modes brief / quick / full; reports findings as 🔴 BLOCKING, 🟠 SHOULD FIX, 🟡 CONSIDER, 🟢 PASS with evidence, fix and verification; `scripts/check.mjs` flags a focused test, a deleted test file and a manifest changed without its lockfile, names what it cannot know exactly as not checked (suppressions, skipped tests, removed assertions, loosened settings, swallowed errors, imports, migration steps), validates the standards block (`standards`), and runs the repository's own gates after an edit, after each step, before a commit, in CI and as a debt report (`gate`), quoting no code or tool text (a failing gate names files and lines only); it prints no code. In `full` one fresh reviewer reads the changed files itself. Recommendations, not a certification.
 - `promote.sh`: copies the finished work from `bridge/<topic>` onto a clean `feature/<topic>` branch without `.bridge/`; stages only, never commits or pushes.
+- `sql-review`: reviews queries, indexes, peak-load behaviour, resilience and SQL injection against 42 generic rules in five groups, reading only the groups a change touches; modes quick (reads the code and schema) and full (proves plan, index and lock claims on a scratch database, after showing the cost and asking); `--mr` / `--pr` reviews a merge request or pull request fetched with plain git and never posts to it; `scripts/scratch-db.sh` starts and removes the throwaway database (Postgres, TimescaleDB, MySQL, MariaDB tested live; SQL Server and Oracle not yet).
 
 ## Triggers
 
 - "bridge handoff", `/bridge-handoff` (Claude Code), `$bridge-handoff` (Codex)
-- "bridge takeover", `/bridge-takeover`, `$bridge-takeover`; also when `.bridge/HANDOVER.md` is present
+- "bridge takeover", `/bridge-takeover`, `$bridge-takeover`; when `.bridge/HANDOVER.md` is present, the agent tells the user and names the command; Claude Code does not start `bridge-takeover` by itself (type `/bridge-takeover`), though an agent asked in words can still read the skill's file and follow it
+- `/code-quality-rules`, `/code-quality-check [brief|quick|full]`, `/sql-review [quick|full]`: by command only in Claude Code (`$name` in Codex)
 
 ## Data model
 
@@ -25,7 +29,7 @@
 - Per repository and per project install; no cross-repository handover.
 - Several sessions on one branch share one handover: hand off one at a time, or use one bridge branch per area.
 - Requires Git 2.23+, and Node.js 16.7+ (`install.js`) or bash + jq (`install.sh`).
-- Tested hands-on: Claude Code on Linux and WSL Ubuntu. Not yet run: Codex, Copilot, Gemini CLI, Grok Build, macOS, Windows outside WSL.
+- Tested hands-on: Claude Code on Linux and WSL Ubuntu. The automated tests pass on Linux and macOS. Not yet run: Codex, Copilot, Gemini CLI, Grok Build, hands-on use on macOS, Windows outside WSL.
 
 ## Docs
 
@@ -33,4 +37,6 @@
 - [Bridge pack](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/README.md): full usage, bridge branches, merging, tool support
 - [bridge-handoff SKILL.md](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/skills/bridge-handoff/SKILL.md): handover template
 - [bridge-takeover SKILL.md](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/skills/bridge-takeover/SKILL.md)
+- [Code-quality pack](https://github.com/n9hat/agent-skills/blob/main/packs/code-quality/README.md): modes, what the script checks, what it trusts, known limits
+- [SQL review pack](https://github.com/n9hat/agent-skills/blob/main/packs/sql-review/README.md): modes, rule groups, the scratch database, what was tested live
 - [CHANGELOG](https://github.com/n9hat/agent-skills/blob/main/CHANGELOG.md)

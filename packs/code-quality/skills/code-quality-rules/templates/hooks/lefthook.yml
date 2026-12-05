@@ -1,0 +1,6 @@
+# code-quality standards 1.0.0 · add under the existing pre-commit section of lefthook.yml
+# Without the committed skill folder, the commit goes through with a note; CI still fails.
+pre-commit:
+  commands:
+    code-quality:
+      run: 'f=.claude/skills/code-quality-check/scripts/check.mjs; if [ -f "$f" ]; then node "$f" gate --staged; else echo "code-quality: gates not run: $f is missing (commit .claude/skills/code-quality-check/)" >&2; fi'

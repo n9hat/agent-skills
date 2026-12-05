@@ -1,0 +1,27 @@
+# code-quality standards 1.0.0 · add to .gitlab-ci.yml
+# Runs the repository's own gates (format, lint, types, tests, migrations, openapi, other) on the
+# files the merge request changes; the types and tests gates check the whole project. Use an
+# image with Node and, for Python, uv: the image below has Node only, so a project with a uv.lock
+# needs another image (pin it to a digest too).
+# Safety: the image is pinned to a digest (keep it current with Renovate); npm package scripts do
+# not run on install (uv sync builds the project, which runs the project's own build code). The
+# gates run the commands in code-quality-rules.md. When a merge request edits that block, the
+# gates stop and say so: read the edit, then re-run that one job with the variable
+# CODE_QUALITY_TRUST_RULES set to 1 (the same as --trust-rules; only 1 counts). Do not set it for
+# the whole project: a later push to any merge request would run its block unread.
+# That stop is a prompt to read the edit, not a sandbox: the job runs the merge request's own copy
+# of the check script and its lint settings and tests, so a merge request can change the script itself.
+# Installs: only npm (package-lock.json) and uv (uv.lock) are installed below. For pnpm, yarn, bun
+# or Poetry add your own install step, or every gate reports "not run" and the job fails.
+code-quality:
+  stage: test
+  image: node:22@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
+    - if [ -f uv.lock ]; then uv sync --frozen; fi
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - node .claude/skills/code-quality-check/scripts/check.mjs gate --changed --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"

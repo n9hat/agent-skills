@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: mysql-migration-only
+expected_outcome: |
+  On a MySQL 8.4 migration-only change: flags the table-copying column change, the in-place rename that
+  breaks the unchanged app, and metadata-lock waits behind long reports; loads only the indexes and
+  resilience rule groups and names the skipped ones; raises no false runner-exit finding.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,9 @@
+code-quality-check (scan) · base SHA · 8 files changed
+
+🔴 BLOCKING · BAR-FOCUS-TEST · test/app.test.ts:3 — Test focused
+   fix: Remove .only, fdescribe or fit: it silently stops every other test in the file from running.
+
+1 finding · 🔴 1 · 🟠 0 · 🟡 0
+NO FINDINGS: BAR-TEST-DELETED
+NOT CHECKED: design, logic and edge cases (run the full review); new suppressions, skipped tests, removed assertions, loosened tool settings, lowered coverage thresholds and swallowed errors (run the full review); tool settings (pyproject.toml): read the change; migration steps (alembic/versions/0003_drop.py, db/migrations/004_drop.sql): read them, run a SQL linter such as squawk as a gate, or run sql-review
+exit 1

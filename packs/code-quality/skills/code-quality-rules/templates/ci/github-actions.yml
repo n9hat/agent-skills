@@ -1,0 +1,39 @@
+# code-quality standards 1.0.0 · .github/workflows/code-quality.yml
+# Runs the repository's own gates (format, lint, types, tests, migrations, openapi, other) on the
+# files the pull request changes; the types and tests gates check the whole project.
+# Safety: the token is read-only and is not left in the checkout; actions are pinned to commit
+# SHAs (keep them current with Dependabot or Renovate); npm package scripts do not run on install
+# (uv sync builds the project, which runs the project's own build code).
+# The gates run the commands in code-quality-rules.md. When a pull request edits that block, the
+# gates stop and say so: read the edit, then re-run with the repository variable
+# CODE_QUALITY_TRUST_RULES set to 1 (the same as --trust-rules; only 1 counts), and unset it
+# afterwards: while it is set, a later push to any pull request runs its block unread.
+# That stop is a prompt to read the edit, not a sandbox: the job runs the pull request's own copy
+# of the check script and its lint settings and tests, so a pull request can change the script itself.
+# Installs: only npm (package-lock.json) and uv (uv.lock) are installed below. For pnpm, yarn, bun
+# or Poetry add your own install step, or every gate reports "not run" and the job fails.
+name: code-quality
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - if: hashFiles('package-lock.json') != ''
+        run: npm ci --ignore-scripts
+      - if: hashFiles('uv.lock') != ''
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - if: hashFiles('uv.lock') != ''
+        run: uv sync --frozen
+      - env:
+          BASE_REF: ${{ github.base_ref }}
+          CODE_QUALITY_TRUST_RULES: ${{ vars.CODE_QUALITY_TRUST_RULES }}
+        run: node .claude/skills/code-quality-check/scripts/check.mjs gate --changed --base "origin/$BASE_REF"

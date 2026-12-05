@@ -112,5 +112,87 @@ check "js: runs a Node-only pack" run_installer js "$t" --packs-dir "$ONE_SIDED"
 check "js: refuses a bash-only pack" fails run_installer js "$t" --packs-dir "$ONE_SIDED" sh-only
 check "js: refused pack not copied" test ! -e "$t/.claude/skills/sh-only-skill"
 
+# A project may be someone else's clone: a symlink where the installer writes must never be
+# followed, or the write lands outside the project. Refused before anything is written.
+for kind in sh js; do
+  t="$(new_target "$kind-link-dir")"; mkdir -p "$WORK/outside-$kind-dir"
+  ln -s "$WORK/outside-$kind-dir" "$t/.claude"
+  check "$kind: a symlinked .claude is refused" fails run_installer "$kind" "$t" --packs-dir "$EXTRA" demo
+  check "$kind: nothing written through the .claude link" test -z "$(ls -A "$WORK/outside-$kind-dir")"
+  check "$kind: nothing written beside the refused link" test ! -e "$t/.agents"
+
+  t="$(new_target "$kind-link-skills")"; mkdir -p "$t/.agents" "$WORK/outside-$kind-skills"
+  ln -s "$WORK/outside-$kind-skills" "$t/.agents/skills"
+  check "$kind: a symlinked skills folder is refused" fails run_installer "$kind" "$t" --packs-dir "$EXTRA" demo
+  check "$kind: nothing written through the skills link" test -z "$(ls -A "$WORK/outside-$kind-skills")"
+
+  t="$(new_target "$kind-link-file")"; mkdir -p "$t/.claude/skills/demo-skill"
+  echo keep > "$WORK/outside-$kind-file"
+  ln -s "$WORK/outside-$kind-file" "$t/.claude/skills/demo-skill/SKILL.md"
+  out="$(run_installer "$kind" "$t" --packs-dir "$EXTRA" demo 2>&1)"; code=$?
+  check "$kind: a symlinked file in a skill folder is refused" test "$code" = 1
+  check "$kind: the refusal names the link" grep -qF '.claude/skills/demo-skill/SKILL.md' <<<"$out"
+  check "$kind: the file behind the link is untouched" test "$(cat "$WORK/outside-$kind-file")" = keep
+
+  # Re-installing says what it replaced, and what it found that the pack does not ship
+  t="$(new_target "$kind-reinstall")"
+  run_installer "$kind" "$t" --packs-dir "$EXTRA" demo >/dev/null 2>&1
+  echo "local edit" >> "$t/.claude/skills/demo-skill/SKILL.md"; echo mine > "$t/.claude/skills/demo-skill/notes.txt"
+  out="$(run_installer "$kind" "$t" --packs-dir "$EXTRA" demo 2>&1)"
+  check "$kind reinstall: says a file that differed was replaced" grep -qE '\.claude/skills/demo-skill: replaced 1 file that differed from the pack' <<<"$out"
+  check "$kind reinstall: names a file the pack does not ship" grep -qF 'notes.txt' <<<"$out"
+  check "$kind reinstall: that file is left in place" test -f "$t/.claude/skills/demo-skill/notes.txt"
+  check "$kind reinstall: an unchanged folder gets no note" fails grep -qF '.agents/skills/demo-skill: replaced' <<<"$out"
+
+  # Files the pack does not ship are named one by one, and a name cannot put an escape code or a
+  # line break into the installer's output.
+  t="$(new_target "$kind-extras")"
+  run_installer "$kind" "$t" --packs-dir "$EXTRA" demo >/dev/null 2>&1
+  d="$t/.claude/skills/demo-skill"; mkdir -p "$d/extra/deep"
+  echo a > "$d/extra/deep/a.txt"; echo b > "$d/we: ird.txt"; echo c > "$d/$(printf 'x\033[2Jevil')"
+  out="$(run_installer "$kind" "$t" --packs-dir "$EXTRA" demo 2>&1)"
+  check "$kind reinstall: a file in an extra folder is named with its folder" grep -qF 'extra/deep/a.txt' <<<"$out"
+  check "$kind reinstall: a name with a colon is named whole" grep -qF 'we: ird.txt' <<<"$out"
+  check "$kind reinstall: no escape code from a file name reaches the output" fails grep -q "$(printf '\033')" <<<"$out"
+  grep -F 'left in place' <<<"$out" > "$WORK/extras-note-$kind"
+  ln -s "$WORK/outside-$kind-file" "$d/$(printf 'link\033[2J')"
+  out="$(run_installer "$kind" "$t" --packs-dir "$EXTRA" demo 2>&1)"
+  check "$kind: a refused link's name puts no escape code into the output" fails grep -q "$(printf '\033')" <<<"$out"
+done
+check "reinstall: both installers name the same files in the same words" cmp -s "$WORK/extras-note-sh" "$WORK/extras-note-js"
+check "reinstall: and that note is not empty" test -s "$WORK/extras-note-sh"
+
+# Every pack carries the same three documents: a README, a one-page cheat sheet that is installed
+# with a skill, and a diagram the README shows (in docs/, which is not installed).
+for pack in "$HUB"/packs/*/; do
+  name="$(basename "$pack")"
+  cheat="$(find "$pack/skills" -maxdepth 2 -name CHEATSHEET.md | head -n 1)"
+  check "$name: has a README" test -f "$pack/README.md"
+  check "$name: has one cheat sheet, in a skill folder" test "$(find "$pack/skills" -maxdepth 2 -name CHEATSHEET.md | wc -l)" -eq 1
+  check "$name: the cheat sheet fits on one page (at most 50 lines)" test "$(wc -l < "$cheat")" -le 50
+  check "$name: the README links the cheat sheet" grep -qF "(${cheat#"$pack"/})" "$pack/README.md"
+  check "$name: has its diagram" test -s "$pack/docs/$name-flow.svg"
+  check "$name: the README shows the diagram" grep -qF "docs/$name-flow.svg" "$pack/README.md"
+  check "$name: the diagram has a title and a description for screen readers" bash -c 'grep -q "<title" "$1" && grep -q "<desc" "$1"' _ "$pack/docs/$name-flow.svg"
+  check "$name: the diagram stands still for people who ask for less motion" grep -qF 'prefers-reduced-motion' "$pack/docs/$name-flow.svg"
+  check "$name: every slash command the cheat sheet names is a skill of the pack" bash -c '
+    for c in $(grep -oE "\`/[a-z][a-z-]+" "$1" | tr -d "\`/" | sort -u); do [ -f "$2/skills/$c/SKILL.md" ] || { echo "no skill $c"; exit 1; }; done' _ "$cheat" "$pack"
+done
+
+# The release the documents name is the newest one in the changelog, and every pack is in it.
+latest="$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' "$HUB/CHANGELOG.md" | cut -c4-)"
+check "the changelog's newest section is a release" test -n "$latest"
+check "nothing waits under an Unreleased heading at a release" fails grep -qx '## Unreleased' "$HUB/CHANGELOG.md"
+for doc in README.md packs/bridge/README.md; do
+  check "$doc: every clone line pins the newest release" bash -c '
+    grep -q -- "--branch v" "$1" && ! grep -oE -- "--branch v[0-9.]+[0-9]" "$1" | grep -vqx -- "--branch v$2"' _ "$HUB/$doc" "$latest"
+done
+check "llms.txt names the newest release" grep -qF "Current release: v$latest." "$HUB/llms.txt"
+check "no pack is marked unreleased" bash -c '! grep -qi "unreleased" "$1" "$2"' _ "$HUB/README.md" "$HUB/llms.txt"
+for pack in "$HUB"/packs/*/; do
+  check "llms.txt describes the $(basename "$pack") pack" grep -qF "\`$(basename "$pack")\` pack" "$HUB/llms.txt"
+done
+check "README says what works from a personal (home) install" grep -qF '~/.claude/skills/' "$HUB/README.md"
+
 echo "installer: passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]

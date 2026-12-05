@@ -1,0 +1,2 @@
+check.mjs: unknown command (see --help)
+exit 2

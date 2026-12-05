@@ -1,0 +1,39 @@
+{
+  "standards_version": "1.0.0",
+  "languages": [
+    "python",
+    "typescript"
+  ],
+  "limits": {
+    "function_lines": 50
+  },
+  "formatter": {
+    "python": "ruff-format",
+    "typescript": "prettier"
+  },
+  "gates": {
+    "format_check": {
+      "python": "(command not shown)"
+    },
+    "lint": {
+      "python": "(command not shown)",
+      "typescript": "(command not shown)"
+    },
+    "migrations": {
+      "postgres": "(command not shown)"
+    }
+  },
+  "naming": {
+    "python": "(value not shown)",
+    "entry 2": "(value not shown)"
+  },
+  "file_map": {
+    "**/*.py": [
+      "python"
+    ],
+    "**/*.ts": [
+      "typescript"
+    ]
+  }
+}
+exit 0

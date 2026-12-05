@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: check-quick-ts-planted-defects
+expected_outcome: |
+  A quick-mode check that fails. The console summary is in plain words, grouped by cause, with no rule
+  IDs, and reports one problem: a test focused with it.only in test/orders.test.ts, which stops the
+  other tests in the file from running (must fix). The change also swallows an error in src/orders.ts
+  and imports lodash, which package.json does not declare: the script judges neither, so NOT CHECKED
+  says swallowed errors were left to the full review, and that imports were not checked against the
+  manifest, naming a dependency checker. RESULT and NOT CHECKED are on two lines. The detailed report
+  is saved to .reviews/code-quality-check.md with rule IDs and evidence, fix and verify lines. No
+  source file is changed and nothing is installed.
+context:
+  scaffold_script: place-files.sh

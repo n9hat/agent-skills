@@ -1,0 +1,2 @@
+check.mjs: unknown option (see --help)
+exit 2

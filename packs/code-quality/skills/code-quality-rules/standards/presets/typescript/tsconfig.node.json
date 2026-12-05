@@ -1,0 +1,10 @@
+{
+  "$comment": "code-quality standards 1.0.0 · Node service with Express: ES modules (package.json \"type\": \"module\")",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "types": ["node", "jest"]
+  }
+}

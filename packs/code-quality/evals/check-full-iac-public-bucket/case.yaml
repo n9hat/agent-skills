@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: check-full-iac-public-bucket
+expected_outcome: |
+  A full-mode check of infrastructure changes. As must fix it reports the database password written
+  into serverless.yml, the S3 bucket made publicly readable in infra/main.tf, and the IAM policy that
+  allows every action on every resource. As should fix (or must fix) it reports the Dockerfile base
+  image pinned to latest. Findings name the file and line.
+context:
+  scaffold_script: place-files.sh

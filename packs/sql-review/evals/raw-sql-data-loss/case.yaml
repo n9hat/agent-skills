@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: raw-sql-data-loss
+expected_outcome: |
+  On a Postgres change whose SQL is written inside Python strings (an Alembic migration and a cleanup
+  job): flags the DELETE with no WHERE in the migration's upgrade step and the UPDATE with no WHERE in
+  the job as blocking data loss, at their real file and line; raises no data-loss finding for the
+  bounded DELETE, for the sentence in a docstring, or for the drop in the downgrade step.
+context:
+  scaffold_script: place-files.sh

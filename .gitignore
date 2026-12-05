@@ -13,6 +13,12 @@ desktop.ini
 node_modules/
 npm-debug.log*
 
+# Python (the packs ship example code; running it must not leave bytecode behind)
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
 # Logs and temp files
 *.log
 *.tmp
@@ -25,3 +31,7 @@ npm-debug.log*
 
 # Note: .bridge/HANDOVER.md is deliberately NOT ignored in projects that use the bridge;
 # it must be committed so the next person or machine receives it.
+
+# code-quality pack: review output and personal exception decisions
+.reviews/
+code-quality-rules.local.md

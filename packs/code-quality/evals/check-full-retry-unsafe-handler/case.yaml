@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: check-full-retry-unsafe-handler
+expected_outcome: |
+  A full-mode check with an independent reviewer. It reports that handle_payment_requested in
+  app/consumer.py is not safe when the queue delivers the same message twice (it would charge and email
+  the customer again) as must fix; that requests.post has no timeout; that the charge response is used
+  without checking for failure; and that the new handler has no tests. Each must-fix and should-fix
+  finding cites file and line. The report says whether the reviewer was independent. Questions that
+  depend on the author's intent are listed as waiting on the user rather than guessed.
+context:
+  scaffold_script: place-files.sh

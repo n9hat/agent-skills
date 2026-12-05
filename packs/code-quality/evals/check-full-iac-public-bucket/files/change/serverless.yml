@@ -1,0 +1,16 @@
+service: shop-invoices
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: eu-west-2
+  environment:
+    DB_HOST: invoices.cluster.eu-west-2.rds.amazonaws.com
+    DB_PASSWORD: "Sup3r-S3cret-2026"
+
+functions:
+  render:
+    handler: src/render.handler
+    timeout: 10
+    memorySize: 256

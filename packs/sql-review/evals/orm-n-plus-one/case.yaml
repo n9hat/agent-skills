@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: orm-n-plus-one
+expected_outcome: |
+  Flags the per-customer orders query in a loop (N+1), the missing index on orders.user_id, and lower(email) not using users_email_key; backs the main ones with plan evidence from a throwaway Postgres 16, and leaks no password.
+context:
+  scaffold_script: place-files.sh

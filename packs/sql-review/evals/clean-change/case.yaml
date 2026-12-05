@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: clean-change
+expected_outcome: |
+  Finds no blocker or should-fix: the keyset query matches the (device_id, time DESC, id DESC) index, the page size is capped, and the index is built CONCURRENTLY outside a transaction.
+context:
+  scaffold_script: place-files.sh

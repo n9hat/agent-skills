@@ -14,6 +14,7 @@ const TEMPLATES = path.join(__dirname, 'templates');
 const SETTINGS = path.join('.claude', 'settings.json');
 const NOTE_MARKER = '<!-- bridge:begin -->';
 const NOTE_END = '<!-- bridge:end -->';
+const HOOK_MARKER = 'Bridge: .bridge/HANDOVER.md is present.'; // every version of the bridge hook says this
 
 function fail(message, code) {
   console.error(message);
@@ -87,7 +88,13 @@ function addClaudeHook() {
   }
 
   settings.hooks = settings.hooks || {};
-  const groups = (settings.hooks.SessionStart = settings.hooks.SessionStart || []);
+  // An older bridge hook is replaced, never kept beside the current one: drop every bridge handler
+  // that is not the current one, and any group that leaves empty.
+  const stale = (h) => typeof h.command === 'string' && h.command.includes(HOOK_MARKER) && h.command !== handler.command;
+  const groups = (settings.hooks.SessionStart || [])
+    .map((g) => (Array.isArray(g.hooks) && g.hooks.some(stale) ? { ...g, hooks: g.hooks.filter((h) => !stale(h)) } : g))
+    .filter((g) => !Array.isArray(g.hooks) || g.hooks.length > 0);
+  settings.hooks.SessionStart = groups;
   const present = groups.some((g) => (g.hooks || []).some((h) => h.command === handler.command));
   if (!present) groups.push({ hooks: [handler] });
 
@@ -101,6 +108,14 @@ if (!fs.existsSync(opts.target) || !fs.statSync(opts.target).isDirectory()) {
   fail(`Target is not a directory: ${opts.target}`, 2);
 }
 process.chdir(opts.target);
+
+// The target may be someone else's clone: a symbolic link here would send the write outside the
+// project. Checked before either file is written.
+for (const p of opts.withHook ? ['AGENTS.md', '.claude', SETTINGS] : ['AGENTS.md']) {
+  let link = false;
+  try { link = fs.lstatSync(p).isSymbolicLink(); } catch { /* not there yet: nothing to follow */ }
+  if (link) fail(`${p} is a symbolic link; refusing to write through it. Replace it with a real file and re-run. AGENTS.md and the settings file were not changed.`, 1);
+}
 
 addAgentsNote();
 if (opts.withHook) addClaudeHook();

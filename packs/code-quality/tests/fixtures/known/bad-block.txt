@@ -1,0 +1,9 @@
+standards: invalid
+  - a top-level key must be one of standards_version, languages, frameworks, databases, limits, naming, docstrings, formatter, type_check, gates, file_map, coverage
+  - missing key: limits
+  - missing key: formatter
+  - missing key: file_map
+  - standards_version must look like 1.2.3
+  - languages: an entry must be one of python, typescript
+  - gates.lint.python must be a command
+exit 1

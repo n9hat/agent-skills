@@ -1,0 +1,11 @@
+# code-quality standards 1.0.0 · add under "repos:" in .pre-commit-config.yaml
+# Without the committed skill folder, the commit goes through with a note; CI still fails.
+  - repo: local
+    hooks:
+      - id: code-quality
+        name: code-quality gates
+        entry: sh
+        args: [-c, 'f=.claude/skills/code-quality-check/scripts/check.mjs; if [ -f "$f" ]; then exec node "$f" gate --staged; fi; echo "code-quality: gates not run: $f is missing (commit .claude/skills/code-quality-check/)" >&2']
+        language: system
+        pass_filenames: false
+        always_run: true

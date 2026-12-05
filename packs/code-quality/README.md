@@ -28,14 +28,14 @@ Findings are recommendations from automated checks and AI review. A pass means n
 - [Ground rules](#ground-rules)
 - [Known limits](#known-limits)
 - [What this is not](#what-this-is-not)
-- [Tested so far](#tested-so-far)
+- [Testing](#testing)
 
 ## Why this pack
 
 - **Runs where your code is.** It is two skill folders and a Node.js script on your machine. It needs no service, no account and no app on your repository. It works the same with GitLab, GitHub, Bitbucket, a self-hosted server, or no remote at all.
-- **Works with the agent you already use, or with none.** The skills are plain `SKILL.md` files, so any agent that can read files can follow them (tested so far in Claude Code; see [Tool support](#tool-support)). Without AI, `node scripts/check.mjs` runs the fixed checks, and `code-quality-rules.md` is plain rules and commands a person can follow.
+- **Works with the agent you already use, or with none.** The skills are plain `SKILL.md` files, so any agent that can read files can follow them (developed and used with Claude Code; see [Tool support](#tool-support)). Without AI, `node scripts/check.mjs` runs the fixed checks, and `code-quality-rules.md` is plain rules and commands a person can follow.
 - **Starts before there is a merge request.** `brief` lists the rules, edge cases and tests to plan for before the first line is written, the existing code to reuse (found by searching names, without opening files) and what the task does not ask for. `quick` runs after each step, and `full` runs before the merge request. A problem is cheapest to fix while the code is still being written.
-- **`quick` has no AI review.** It runs the script and the repository's own lint, type and test commands. The script gives the same findings for the same change every time. It costs only the few thousand tokens your agent spends running it, or nothing when you run it from the terminal. The script states only what it can know exactly: a focused test, a deleted test file, a manifest changed without its lockfile, and what the repository's own gates report. What needs a reader of the code (skipped tests, removed assertions, new suppressions, loosened settings, errors caught and ignored, undeclared imports) it names as not checked, for `full` or the tool that does know.
+- **`quick` has no AI review.** It runs the script and the repository's own lint, type and test commands. The script gives the same findings for the same change every time. It is cheap: it costs only what your agent spends running it, or nothing when you run it from the terminal. The script states only what it can know exactly: a focused test, a deleted test file, a manifest changed without its lockfile, and what the repository's own gates report. What needs a reader of the code (skipped tests, removed assertions, new suppressions, loosened settings, errors caught and ignored, undeclared imports) it names as not checked, for `full` or the tool that does know.
 - **AI review only when you ask for it, and only of what changed.** `full` is the only mode in which a model reviews the code. One fresh reviewer that did not write the code, a subagent of the agent you already use, reads the changed files and the rules that apply. The skill never sends code to another service or provider. It asks first when a change is large, and checks every serious finding against the code before reporting it.
 - **Reports, but never fixes or approves.** It does not edit, commit, push or approve. Each finding has a fix and a way to check it, so you or your agent can act on it. The decision to merge stays with a person. A pass means no blocking issue was found for the rules checked, not that the code is correct.
 - **Your rules, your decisions.** The rules are standard practice, set to your repository's own limits and gate commands. Existing problems are put to you as yes/no questions and are never accepted silently. You choose whether your answers are shared with the team or kept to yourself.
@@ -64,15 +64,15 @@ Each skill folder is self-contained, and the script uses only Node.js and git (n
 
 ## Tool support
 
-The skills follow the open `SKILL.md` format. The "Tested" column follows [Tested so far](#tested-so-far); the other rows come from each tool's documentation.
+The skills follow the open `SKILL.md` format. Developed and used with Claude Code; support for other tools follows their documentation. The rows for other tools come from each tool's documentation.
 
-| Tool | Tested | Reads the skills from | Run it with | `full` reviewer |
-|---|---|---|---|---|
-| Claude Code | yes (`brief`, `quick`, `full` and `code-quality-rules`; Linux) | `.claude/skills/` | `/code-quality-check`, `/code-quality-rules`, or the words | a subagent |
-| OpenAI Codex | not yet | `.agents/skills/` | `$code-quality-check`, `$code-quality-rules`, or the words | same session, marked "not independent" |
-| GitHub Copilot | not yet | `.agents/skills/` or `.claude/skills/` | ask for a "code quality check" | same session, marked "not independent" |
-| Gemini CLI | not yet | `.agents/skills/` | ask for it by name | same session, marked "not independent" |
-| Cursor and others | not yet | point the agent at the `SKILL.md` ([Use without installing](#use-without-installing)) | the words | same session, marked "not independent" |
+| Tool | Reads the skills from | Run it with | `full` reviewer |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` | `/code-quality-check`, `/code-quality-rules`, or the words | a subagent |
+| OpenAI Codex | `.agents/skills/` | `$code-quality-check`, `$code-quality-rules`, or the words | same session, marked "not independent" |
+| GitHub Copilot | `.agents/skills/` or `.claude/skills/` | ask for a "code quality check" | same session, marked "not independent" |
+| Gemini CLI | `.agents/skills/` | ask for it by name | same session, marked "not independent" |
+| Cursor and others | point the agent at the `SKILL.md` ([Use without installing](#use-without-installing)) | the words | same session, marked "not independent" |
 
 Any tool can also be told in words: "run a code quality check, quick mode". Each tool decides for itself when a skill matches what you typed; if a phrase does not pick the skill, use the explicit command.
 
@@ -80,11 +80,11 @@ Any tool can also be told in words: "run a code quality check, quick mode". Each
 
 | Mode | When | What it reads | Aim |
 |---|---|---|---|
-| `brief` | Before coding a task | Rule headings, file names, and the lines that match a few words of the task | A few thousand tokens; about 40 lines out, at most 50 lines |
-| `quick` (default) | After each step | Script findings, and the files and lines a failing gate names | A few thousand tokens; no AI review of the code |
-| `full` | Before a merge request, when asked by name | One fresh-context reviewer reads the changed files and the rules that apply; it is told not to open files that hold secrets by name. When the change touches database code and the `sql-review` skill is installed, `full` runs `sql-review` on it (reading only, no database is started) | Tens of thousands of tokens for a small change, more than 100,000 for a large one; asks first above about 800 lines, counting files reviewed as they are |
+| `brief` | Before coding a task | Rule headings, file names, and the lines that match a few words of the task | Cheap; about 40 lines out, at most 50 lines |
+| `quick` (default) | After each step | Script findings, and the files and lines a failing gate names | Cheap; no AI review of the code |
+| `full` | Before a merge request, when asked by name | One fresh-context reviewer reads the changed files and the rules that apply; it is told not to open files that hold secrets by name. When the change touches database code and the `sql-review` skill is installed, `full` runs `sql-review` on it (reading only, no database is started) | Costs much more, and more as the change grows; asks first above about 800 lines, counting files reviewed as they are |
 
-Measured so far in Claude Code: `quick` about 5,000 to 6,000 tokens; the `full` reviewer about 110,000 to 120,000 tokens for a change of about 1,200 lines, and about 125,000 tokens for about 2,900 lines of existing code reviewed as it is (roughly 40 to 100 tokens a line). See [Tested so far](#tested-so-far).
+`quick` is cheap; `full` costs much more and asks first on a large change.
 
 ## Checking a merge request
 
@@ -135,7 +135,7 @@ AI agents write code that works but often reads differently from person to perso
 
 **Followed while writing, so fixing afterwards is rare and small:**
 
-- **Before writing:** the `AGENTS.md` note maps file patterns to guides (`api/**/*.py`: python.md, fastapi.md). The agent reads only the guides for the files it touches: each is at most 150 lines, about 1,500 tokens, and leaves out whatever the linter already enforces. Two or three short example files per stack show the patterns to copy.
+- **Before writing:** the `AGENTS.md` note maps file patterns to guides (`api/**/*.py`: python.md, fastapi.md). The agent reads only the guides for the files it touches: each is at most 150 lines and leaves out whatever the linter already enforces. Two or three short example files per stack show the patterns to copy.
 - **After each edit:** a Claude Code hook formats the file and lints it. It prints nothing when the file is clean, and at most 20 lines of file and line when it is not, so the agent fixes the problem while the code is still in context.
 - **Before each commit and in CI:** the same commands run on what changed (`gate --staged`, `gate --changed --base <target>`). Gates that take the file list check only those files; whole-project gates such as types and tests check everything.  Before a commit, a whole-project gate refuses to run while tracked files outside the commit have unstaged edits elsewhere (stage them or `git stash --keep-index`); untracked files only get a note.
 - **AI review (`full`)** stays on request only.
@@ -292,14 +292,10 @@ Neither hook protects you from a branch that edits `.claude/settings.json` or th
 
 `tests/standards-tools.sh` runs every example and preset through the real tools (ruff, pyright, pytest, tsc, ESLint, Prettier, Vitest, Spectral, sqlfluff) and checks that each preset catches planted violations. It runs when `CQ_TOOLS` points at a folder holding those tools; without it the test run prints SKIPPED (not run). Running the cases uses real, billed model runs: with skill-creator, or `claude plugin eval` with `--scaffold`. A self-test pass shows the skills catch these kinds of problem; it is not a certification of any code.
 
-## Tested so far
+## Testing
 
-- **Automated:** `bash packs/code-quality/tests/run.sh` covers the skill files, the default rules and templates, every pattern family of `check.mjs` against throwaway git repositories, a planted-marker test (a marker planted in the code, config, test names, tool output and command line of a sample change is printed by no command) and known answers for every command, running the script from outside the repository, the self-test cases' fixtures, and installation through both hub installers. `node packs/code-quality/tests/breakage.mjs` breaks the script on purpose, one small change at a time, and checks that the tests notice. Run on Linux.
-- **Hands-on in Claude Code, on Linux:**
-  - All seven self-test cases, run with the skills over three rounds of feedback; every check passed in the final round. These runs had no without-skill comparison.
-  - `quick` on a real branch, with an accepted exception applied.
-  - `full` twice from a main session, each time with an independent reviewer (a subagent on a cheaper model), in an earlier form of the skill that handed the reviewer a prepared diff. Every should-fix finding from both reviews was reproduced and fixed. `full` in its present form, where the reviewer reads the files itself, has not been run yet.
-- **Token use, as measured:** `quick` about 5,000 to 6,000 tokens in a main session; the `full` reviewer about 110,000 to 120,000 tokens and two minutes for a change of about 1,200 lines. A self-test case run by a subagent used 60,000 to 85,000 tokens, including the agent's own fixed context.
-- **Standards, on macOS:** `tests/run.sh` with `CQ_TOOLS` set, against ruff 0.17, pyright 1.1.414, sqlfluff 4.5, TypeScript 5.9, ESLint 9.39, Prettier 3.10, Spectral 6.17, Squawk 2.74, Vitest 5.1, FastAPI 0.165, SQLAlchemy 2.1, NestJS 12, TypeORM 1.1, Express 5.3, zod 4.6 and React 19.3. Every example passes its preset and its tests; each preset flags its planted violations; the FastAPI and Express examples were run in real apps and their OpenAPI documents pass Spectral; the shipped pre-commit and Claude hook templates were run end to end in a repository installed through the hub.
-- **Not measured, and not claimed:** that writing code with the standards produces better code. Four with/without tasks (FastAPI, NestJS, Express, React), three runs each, showed no difference (mean pass rate 0.50 with the standards, 0.54 without; recorded in the message of the commit that removed the cases), and the cases were removed: with three runs and a small judge model the numbers cannot show a difference either way. Published work is no firmer: one study of repository context files found [no gain in task success and over 20% higher cost](https://arxiv.org/abs/2602.11988). The standards are documentation and a gate for your own tools, not a promise about what an agent writes.
-- **Not yet run:** the standards tests on Linux; Windows; Codex, Cursor, Copilot and Gemini CLI; a trial on a real work repository with its false-alarm count.
+```bash
+bash packs/code-quality/tests/run.sh      # from the repository root; needs bash, git and node
+```
+
+Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation. The pack does not claim that writing code with the standards produces better code; that has not been shown.

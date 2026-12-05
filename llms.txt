@@ -9,7 +9,7 @@
 - `code-quality-rules`: writes `code-quality-rules.md` (generic engineering principles with limits, a standards block with gate commands and a file map, exceptions decided by yes/no, gaps); copies language and database guides (Python, FastAPI, TypeScript, NestJS, Express, React, Postgres, MySQL) into `docs/standards/`; offers tool presets, hooks and CI; adds an optional AGENTS.md note; asks before writing; never commits.
 - `code-quality-check`: modes brief / quick / full; reports findings as 🔴 BLOCKING, 🟠 SHOULD FIX, 🟡 CONSIDER, 🟢 PASS with evidence, fix and verification; `scripts/check.mjs` flags a focused test, a deleted test file and a manifest changed without its lockfile, names what it cannot know exactly as not checked (suppressions, skipped tests, removed assertions, loosened settings, swallowed errors, imports, migration steps), validates the standards block (`standards`), and runs the repository's own gates after an edit, after each step, before a commit, in CI and as a debt report (`gate`), quoting no code or tool text (a failing gate names files and lines only); it prints no code. In `full` one fresh reviewer reads the changed files itself. Recommendations, not a certification.
 - `promote.sh`: copies the finished work from `bridge/<topic>` onto a clean `feature/<topic>` branch without `.bridge/`; stages only, never commits or pushes.
-- `sql-review`: reviews queries, indexes, peak-load behaviour, resilience and SQL injection against 42 generic rules in five groups, reading only the groups a change touches; modes quick (reads the code and schema) and full (proves plan, index and lock claims on a scratch database, after showing the cost and asking); `--mr` / `--pr` reviews a merge request or pull request fetched with plain git and never posts to it; `scripts/scratch-db.sh` starts and removes the throwaway database (Postgres, TimescaleDB, MySQL, MariaDB tested live; SQL Server and Oracle not yet).
+- `sql-review`: reviews queries, indexes, peak-load behaviour, resilience and SQL injection against 42 generic rules in five groups, reading only the groups a change touches; modes quick (reads the code and schema) and full (proves plan, index and lock claims on a scratch database, after showing the cost and asking); `--mr` / `--pr` reviews a merge request or pull request fetched with plain git and never posts to it; `scripts/scratch-db.sh` starts and removes the throwaway database (SQL Server and Oracle support is written but not verified).
 
 ## Triggers
 
@@ -29,7 +29,7 @@
 - Per repository and per project install; no cross-repository handover.
 - Several sessions on one branch share one handover: hand off one at a time, or use one bridge branch per area.
 - Requires Git 2.23+, and Node.js 16.7+ (`install.js`) or bash + jq (`install.sh`).
-- Tested hands-on: Claude Code on Linux and WSL Ubuntu. The automated tests pass on Linux and macOS. Not yet run: Codex, Copilot, Gemini CLI, Grok Build, hands-on use on macOS, Windows outside WSL.
+- Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation.
 
 ## Docs
 

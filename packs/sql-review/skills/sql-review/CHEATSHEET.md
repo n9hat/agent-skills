@@ -13,8 +13,8 @@
 | Run it in Codex | type `$sql-review` instead of `/sql-review` |
 
 **Modes**
-- `quick` (default): reads the SQL, ORM calls and migrations, needs only the repository, and marks plan claims "likely". About 4–5 min and 85–105k tokens in trials.
-- `full`: quick, then proves those claims on a scratch database in Docker (SQLite: the `sqlite3` tool). About 6–11 min and 170k tokens. It shows the cost and asks first; the default is no, and `--yes` says yes in advance.
+- `quick` (default): reads the SQL, ORM calls and migrations, needs only the repository, and marks plan claims "likely".
+- `full`: quick, then proves those claims on a scratch database in Docker (SQLite: the `sqlite3` tool). It costs more than `quick`. It shows the cost and asks first; the default is no, and `--yes` says yes in advance.
 
 **Marks**
 - 🔴 **Must fix:** wrong data, data loss, injection, or an outage on merge or deploy.

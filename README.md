@@ -12,7 +12,7 @@ The packs do not ask anyone to switch framework or tooling: **everyone keeps the
 | [`code-quality`](packs/code-quality/README.md) | `code-quality-rules`, `code-quality-check` | Generic engineering rules and industry-standard language and database guides that agents follow while they write, with checks before, during and after coding and findings a person or an agent can fix |
 | [`sql-review`](packs/sql-review/README.md) | `sql-review` | Reviews database code for speed under load, resilience and injection, and proves the main findings on a throwaway database |
 
-Each pack's README explains what it does, how to use it, and exactly what has been tested.
+Each pack's README explains what it does and how to use it.
 
 ## Quick start
 
@@ -33,7 +33,6 @@ Start a new session in the project, then use the pack's commands, listed in its 
 - [Tool support](#tool-support)
 - [Repository layout](#repository-layout)
 - [Adding a pack](#adding-a-pack)
-- [Tested so far](#tested-so-far)
 - [Testing](#testing)
 - [License](#license)
 
@@ -83,7 +82,7 @@ The commands then work in any project you open, with three limits:
 - The bridge startup reminder is not set up, so nothing tells you a handover is waiting; type `/bridge-takeover` yourself.
 - Paths in the cheat sheets are written for a project install; from a personal install they start at `~/.claude/skills/`.
 
-To upgrade, check out the new tag, delete the old skill folders and copy again. The installer has no option for this yet; `--user` is planned. Checked so far: the five commands appear in a new Claude Code session on Linux.
+To upgrade, check out the new tag, delete the old skill folders and copy again. The installer has no option for this yet; `--user` is planned.
 
 Some packs can also be used without installing, by pointing an agent at a skill's `SKILL.md`; the pack's README says when that works.
 
@@ -100,7 +99,7 @@ The other repository only needs the same `packs/<name>/skills/<skill>/SKILL.md` 
 
 ## Tool support
 
-The skills use the open `SKILL.md` format, and the installer writes them where Claude Code, Codex, Copilot, and Gemini CLI look for them. Run a skill by its command (for example `/bridge-handoff` in Claude Code or `$bridge-handoff` in Codex), or ask for it in words; each tool matches skills on their description. A pack that needs more, such as a startup reminder, explains it in its README. See [Tested so far](#tested-so-far) for what has actually been run.
+The skills use the open `SKILL.md` format, and the installer writes them where Claude Code, Codex, Copilot, and Gemini CLI look for them. Run a skill by its command (for example `/bridge-handoff` in Claude Code or `$bridge-handoff` in Codex), or ask for it in words; each tool matches skills on their description. A pack that needs more, such as a startup reminder, explains it in its README. Developed and used with Claude Code; support for other tools follows their documentation.
 
 ## Repository layout
 
@@ -148,19 +147,13 @@ tests/
 
 A pack can also carry its own `LICENSE` if its terms differ from this repository's.
 
-## Tested so far
-
-- **Hub installers:** the automated tests below, on Linux and on macOS.
-- **Per pack:** each pack's README lists exactly what was run, for example the [bridge](packs/bridge/README.md#tested-so-far) and [code-quality](packs/code-quality/README.md#tested-so-far) packs.
-- **Not yet run anywhere:** hands-on use of the skills in an AI tool on macOS (only the automated tests ran there); Windows outside WSL.
-
-Reports from other tools and platforms are welcome as issues.
-
 ## Testing
 
 ```bash
 bash tests/run-all.sh      # needs bash, node and jq
 ```
+
+Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation. Reports from other tools and platforms are welcome as issues.
 
 ## License
 

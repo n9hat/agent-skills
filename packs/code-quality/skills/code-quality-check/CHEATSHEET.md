@@ -14,9 +14,9 @@
 | Run it in Codex | type `$code-quality-check` instead of `/code-quality-check` |
 
 **Modes**
-- `brief`: before coding. Names the rules and files that matter for the task. A few thousand tokens, at most 50 lines.
-- `quick` (default): after each step. Runs the script and the repository's own gates on the changed files. No AI review; about 5,000 to 6,000 tokens in trials.
-- `full`: before a merge request, only when asked for by name. One fresh reviewer reads the change against the rules. About 110,000 to 125,000 tokens in trials; it asks first above about 800 lines.
+- `brief`: before coding. Names the rules and files that matter for the task. Cheap; at most 50 lines.
+- `quick` (default): after each step. Runs the script and the repository's own gates on the changed files. No AI review, so it is cheap.
+- `full`: before a merge request, only when asked for by name. One fresh reviewer reads the change against the rules. It costs much more, and asks first above about 800 lines.
 
 **Marks**
 - 🔴 **Must fix:** a blocking problem, or a gate that fails.

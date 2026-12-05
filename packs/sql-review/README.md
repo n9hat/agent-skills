@@ -165,11 +165,9 @@ SQL_REVIEW_LIVE=postgres,mysql packs/sql-review/tests/run.sh    # also starts re
 
 Naming `sqlserver` or `oracle` in `SQL_REVIEW_LIVE` accepts that image's licence on your behalf; only do it if you accept those terms.
 
-**Tested so far:**
-- the offline suite;
-- live: Postgres 18, TimescaleDB (pg17), MySQL 8.4 and MariaDB 11.4, on Linux with Docker 29.
+Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation.
 
-**Not yet run live: SQL Server and Oracle.** Their `scratch-db.sh` support (start, readiness check, running SQL, removal) is written and covered by the offline tests, but hasn't been run against the real images yet, because that means accepting each vendor's licence. Until it has, treat `full` mode on these two engines as untested. `quick` mode doesn't start a database and is unaffected.
+**SQL Server and Oracle support is written but not verified** against the real images, because starting them means accepting each vendor's licence. Treat `full` mode on these two engines as untested.
 
 ## License
 

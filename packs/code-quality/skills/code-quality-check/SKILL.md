@@ -68,7 +68,7 @@ For a repository adopting the standards: run `node <this skill's folder>/scripts
 
 ## full: before a merge request
 
-Aim for tens of thousands of tokens for a small change. Measured: the reviewer alone used about 110,000 to 125,000 tokens for 1,200 to 2,900 lines.
+Aim for tens of thousands of tokens for a small change.
 
 1. **Size the change:** `git diff --shortstat <base>`, plus the line count of the files that will be reviewed as they are (paths with no changes, see "Reviewing existing code": `git ls-files <paths> | xargs wc -l`), since the diff counts those as nothing. Over about 800 lines in total, say so with a rough cost (roughly 40 to 100 tokens a line for the reviewer), and ask whether to go ahead, review only some paths, or split the work.
 2. **Run quick**, then the whole gate: with a `## Standards` block, `node <this skill's folder>/scripts/check.mjs gate --changed --base <base>` (adds the tests, migration, OpenAPI and `other` gates); without a block, the project's aggregate check, or the commands found in quick step 2 plus its tests.

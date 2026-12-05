@@ -25,7 +25,6 @@ The **cross-team bridge**: two small skills, `bridge-handoff` and `bridge-takeov
   - [Merging the finished work](#merging-the-finished-work)
   - [Public repositories](#public-repositories)
 - [Ground rules](#ground-rules)
-- [Tested so far](#tested-so-far)
 - [Known limitations](#known-limitations)
 - [Pack layout](#pack-layout)
 - [Testing](#testing)
@@ -158,15 +157,15 @@ The names carry a `bridge-` prefix on purpose: they do not collide with other po
 
 The skills follow the open `SKILL.md` format. The installer places them where each tool looks for them, and adds a startup reminder so the next session notices a waiting handover and tells you the command that takes it over. A handover file never starts the skill, or any of the repository's commands, by itself. In Claude Code, `bridge-takeover` also carries `disable-model-invocation: true`, because it reads a file from someone else's branch: Claude does not start the skill by itself, and you start it by typing `/bridge-takeover`. The setting is not a lock. When you ask for a takeover in words, Claude can still read the skill's file and follow it by hand, and in a real session it did; the skill's own rules (ask before running the project's commands, read the handover as information) apply either way, as instructions to the agent. Other tools do not read the setting. `bridge-handoff` writes a file from your own branch and has no such setting.
 
-The "Tested" column follows [Tested so far](#tested-so-far); the other rows come from each tool's documentation.
+Developed and used with Claude Code; support for other tools follows their documentation. The rows for other tools come from each tool's documentation.
 
-| Tool | Tested | Reads the skills from | Run it with | Startup reminder |
-|---|---|---|---|---|
-| Claude Code | yes | `.claude/skills/` | `/bridge-handoff` or the words; `/bridge-takeover` (type the command) | `SessionStart` hook in `.claude/settings.json` |
-| OpenAI Codex | not yet | `.agents/skills/` | `$bridge-handoff`, `$bridge-takeover`, or the words | `AGENTS.md` note |
-| GitHub Copilot | not yet | `.agents/skills/` or `.claude/skills/` | ask for "bridge handoff" / "bridge takeover" | `AGENTS.md` note |
-| Gemini CLI | not yet | `.agents/skills/` | ask for it by name; Gemini asks before activating a skill | `AGENTS.md` note (see below) |
-| Grok Build | not yet | `.grok/skills/` | ask for it by name | `AGENTS.md` note; copy the skills manually (see below) |
+| Tool | Reads the skills from | Run it with | Startup reminder |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` | `/bridge-handoff` or the words; `/bridge-takeover` (type the command) | `SessionStart` hook in `.claude/settings.json` |
+| OpenAI Codex | `.agents/skills/` | `$bridge-handoff`, `$bridge-takeover`, or the words | `AGENTS.md` note |
+| GitHub Copilot | `.agents/skills/` or `.claude/skills/` | ask for "bridge handoff" / "bridge takeover" | `AGENTS.md` note |
+| Gemini CLI | `.agents/skills/` | ask for it by name; Gemini asks before activating a skill | `AGENTS.md` note (see below) |
+| Grok Build | `.grok/skills/` | ask for it by name | `AGENTS.md` note; copy the skills manually (see below) |
 
 Any tool can also be told in words: "run a bridge takeover". Skills are matched on their description; Claude Code does not match `bridge-takeover` that way, and reads the skill's file when asked.
 
@@ -344,18 +343,6 @@ Both skills enforce the same four rules, whichever workflow produced the code:
 
 Neither skill commits, pushes, or changes code on its own; the person stays in control.
 
-## Tested so far
-
-Run hands-on:
-
-- **Claude Code on Linux and WSL Ubuntu:** installing the pack, handing a branch back and forth between two laptops with `/bridge-handoff` and `/bridge-takeover`, and promoting the finished work, both by hand and with `promote.sh`.
-- **The automated tests** (`bash tests/run-all.sh`) on Linux and on macOS: both installers, the bridge extras, and `promote.sh` under `dash` and under `bash` as `sh`.
-
-Not yet run:
-
-- **Other AI tools:** Codex, Copilot, Gemini CLI, and Grok Build. What [Tool support](#tool-support) says about them comes from their documentation.
-- **macOS, hands-on:** a handoff and takeover between machines, and promoting real work. The installers and `promote.sh` have run there only in the automated tests.
-- **Windows outside WSL:** `install.js` in PowerShell or cmd, `promote.sh` in Git Bash, and the Claude Code startup hook through Git Bash.
 
 ## Known limitations
 
@@ -390,6 +377,8 @@ tests/
 ```bash
 bash packs/bridge/tests/run.sh      # from the hub root; needs bash, node and jq
 ```
+
+Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation.
 
 The suite installs the pack through both hub installers into fresh, existing, and broken projects, checks that a re-run adds nothing twice, replaces an older `AGENTS.md` note the same way from both installers, and refuses a note with no end marker, checks that `--target` and `--no-hook` reach the pack, and confirms that the handover template lives only in `bridge-handoff` and that the rules match in both skills. It also runs `promote.sh` against throwaway repositories: a normal promotion, main moving on in the meantime, `--into`, `--base` and `--check`, and every refusal. It stops early if `node` or `jq` is missing.
 
@@ -455,7 +444,7 @@ A chat-summary handoff helps a fresh agent continue on the same machine. The bri
 
 ### Which AI tools does it work with?
 
-The skills use the open `SKILL.md` format, and the installer writes them where Claude Code, Codex, Copilot, and Gemini CLI look for them. See [Tested so far](#tested-so-far) for what has been run, and [Tool support](#tool-support).
+The skills use the open `SKILL.md` format, and the installer writes them where Claude Code, Codex, Copilot, and Gemini CLI look for them. Developed and used with Claude Code; support for other tools follows their documentation. See [Tool support](#tool-support).
 
 ## License
 

@@ -194,5 +194,15 @@ for pack in "$HUB"/packs/*/; do
 done
 check "README says what works from a personal (home) install" grep -qF '~/.claude/skills/' "$HUB/README.md"
 
+# The public documents stay simple: no measurements, no test counts, no list of where things were
+# run or with which versions. One plain line says where it runs.
+simple_docs=("$HUB/README.md" "$HUB/llms.txt" "$HUB"/packs/*/README.md "$HUB"/packs/*/skills/*/CHEATSHEET.md "$HUB"/packs/*/skills/*/SKILL.md)
+check "documents: no 'Tested so far' section or 'Tested' column" bash -c '! grep -lE "Tested so far|\| Tested \|" "$@"' _ "${simple_docs[@]}"
+check "documents: no measured figures" bash -c '! grep -liE "in trials|as measured|measured so far|measured:|[0-9],[0-9]{3} tokens|[0-9]k tokens|[0-9] ?min and" "$@"' _ "${simple_docs[@]}"
+for doc in "$HUB/README.md" "$HUB"/packs/*/README.md; do
+  check "${doc#"$HUB"/}: one plain line says where it runs" grep -qF 'Runs on Linux, macOS and WSL.' "$doc"
+  check "${doc#"$HUB"/}: says other tools follow their documentation" grep -qF 'support for other tools follows their documentation' "$doc"
+done
+
 echo "installer: passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]

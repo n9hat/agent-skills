@@ -205,7 +205,7 @@ check "regular files: a settings file behind a linked folder is not read" lacks 
 
 check "hook guard: setup offers the after-edit hook with a default of no" grep -qF 'After each edit (Claude Code, default: no)' "$RULES_SKILL/references/setup-standards.md"
 check "hook guard: setup says when the hook pauses" grep -qF 'paused' "$RULES_SKILL/references/setup-standards.md"
-check "hook guard: the README says when the hook pauses" grep -qF 'the after-edit hook is paused' "$PACK/README.md"
+check "hook guard: the README says when the hook pauses" grep -qF 'the after-edit hook is paused' "$DOCS"
 
 # --- Gate commands never install anything ------------------------------------------------------
 # "uv run" installs missing packages unless told not to; the pack's own commands always tell it.

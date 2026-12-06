@@ -33,10 +33,11 @@
 
 ## Docs
 
-- [README](https://github.com/n9hat/agent-skills/blob/main/README.md): overview, quick start, scenarios, FAQ
-- [Bridge pack](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/README.md): full usage, bridge branches, merging, tool support
+- [README](https://github.com/n9hat/agent-skills/blob/main/README.md): overview, packs, install
+- [CONTRIBUTING](https://github.com/n9hat/agent-skills/blob/main/CONTRIBUTING.md): repository layout, adding a pack, testing
+- [Bridge pack](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/README.md): what it does, the loop, what it installs and uses; [reference](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/docs/reference.md): merging, tool support, public repositories
 - [bridge-handoff SKILL.md](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/skills/bridge-handoff/SKILL.md): handover template
 - [bridge-takeover SKILL.md](https://github.com/n9hat/agent-skills/blob/main/packs/bridge/skills/bridge-takeover/SKILL.md)
-- [Code-quality pack](https://github.com/n9hat/agent-skills/blob/main/packs/code-quality/README.md): modes, what the script checks, what it trusts, known limits
-- [SQL review pack](https://github.com/n9hat/agent-skills/blob/main/packs/sql-review/README.md): modes, rule groups, the scratch database, what was tested live
+- [Code-quality pack](https://github.com/n9hat/agent-skills/blob/main/packs/code-quality/README.md): what it checks, modes, what it installs and uses; [reference](https://github.com/n9hat/agent-skills/blob/main/packs/code-quality/docs/reference.md): what it trusts, reports, all known limits
+- [SQL review pack](https://github.com/n9hat/agent-skills/blob/main/packs/sql-review/README.md): what it checks, modes, what it installs and uses; [reference](https://github.com/n9hat/agent-skills/blob/main/packs/sql-review/docs/reference.md): reading the report, the scratch database
 - [CHANGELOG](https://github.com/n9hat/agent-skills/blob/main/CHANGELOG.md)

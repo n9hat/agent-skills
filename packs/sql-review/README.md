@@ -1,16 +1,14 @@
 # SQL review pack
 
-**`sql-review`**: a skill that reviews database code for speed under load, resilience and safety, and proves its main claims on a throwaway database. Part of [Agent Skills](../../README.md).
+**`sql-review`** reviews database code for speed under load, resilience and safety, and can prove its main claims on a throwaway database. Part of [Agent Skills](../../README.md).
 
 <img src="docs/sql-review-flow.svg" width="720" alt="How the sql-review skill works: /sql-review takes a branch or a merge request; it finds the SQL, ORM calls and migrations the change touches; only the rule groups that apply are read; quick judges them from the code; full, if you say yes, proves plan, index and lock claims on a scratch database; the report goes to a person, who decides">
 
-**In a hurry?** [`CHEATSHEET.md`](skills/sql-review/CHEATSHEET.md) is the one-page version: what to run, the two modes, how to read the result, and the scratch-database commands. It's installed with the skill.
+**In a hurry?** [`CHEATSHEET.md`](skills/sql-review/CHEATSHEET.md) is the one-page version, installed with the skill. [`docs/reference.md`](docs/reference.md) has the detail this page leaves out.
 
 ## Why this exists
 
-Database problems tend to stay hidden until production traffic arrives. A query that answers in 5 ms on a laptop scans millions of rows at peak. An index added "to be safe" slows every insert. A migration locks a busy table during a rolling deploy. A sort column passed straight from the URL becomes an injection.
-
-Code review often misses these, because the evidence (plans, locks, row counts) isn't in the diff. This skill asks for that evidence and collects it on a scratch database.
+Database problems tend to stay hidden until production traffic arrives. A query that answers in 5 ms on a laptop scans millions of rows at peak. A migration locks a busy table during a rolling deploy. A sort column passed straight from the URL becomes an injection. Code review often misses these, because the evidence (plans, locks, row counts) isn't in the diff. This skill asks for that evidence and collects it on a scratch database.
 
 ## What it checks
 
@@ -22,25 +20,32 @@ Code review often misses these, because the evidence (plans, locks, row counts) 
 | Resilience | Timeouts, visible fallbacks, reconnects, replica lag, safe-to-repeat writes, rolling-deploy-safe migrations, bounded growth, deletion that reaches every copy |
 | Injection and safety | Unbound values, unchecked identifiers, dynamic SQL in procedures, `LIKE` escaping, session settings from input, least privilege, leaks in logs |
 
-Every rule has a readable ID (`QRY-NPLUS1`, `IDX-MISSING`, `RES-ROLLOUT`…), so a finding explains itself and the 🟢 PASS line shows what was actually covered. The rules are generic practice; a repository's own recorded settings and exceptions take precedence.
-
-Engine notes cover Postgres (with TimescaleDB), MySQL and MariaDB, SQL Server, Oracle and SQLite. For other engines the skill runs `quick` only and says so.
+It reads SQL, ORM calls and migrations, and only the rule groups a change touches. Every rule has a readable ID (`QRY-NPLUS1`, `IDX-MISSING`, `RES-ROLLOUT`…). Engine notes cover Postgres (with TimescaleDB), MySQL and MariaDB, SQL Server, Oracle and SQLite; for other engines the skill runs `quick` only and says so.
 
 ## Modes
 
 | Mode | What it does | Needs |
 |---|---|---|
-| `quick` (default) | Reads the SQL, ORM calls and migrations, and checks every rule. Claims about plans, index use or locks are marked "likely". | Nothing beyond the repository |
-| `full` | Everything in `quick`, then proves those claims with plans and lock tests on a scratch database. Shows the cost first and asks; the default answer is no. A tool calling it unattended passes `--yes` once it has decided. | Docker (SQLite: `sqlite3`) |
+| `quick` (default) | Reads the code and checks every rule that applies. Claims about plans, index use or locks are marked "likely" | Nothing beyond the repository |
+| `full` | Everything in `quick`, then proves those claims with plans and lock tests on a scratch database. It shows the cost first and asks; the default answer is no | Docker (SQLite: `sqlite3`) |
 
-The skill reads only the rule groups that apply to the change. `--mr <link or number>` (or `--pr`, the same option) reviews a GitLab merge request or GitHub pull request directly: it fetches the change with plain git (no token), reviews it against the target branch, and never posts anything. Git can't tell which branch an MR targets, so the skill assumes the default branch and marks it "(assumed)"; pass `--base develop` (or whichever) when the MR targets another one. Without git, it takes the scope from the paths you name or a change description.
+| Option | Effect |
+|---|---|
+| `--base <branch>` | Compare with this branch instead of the default branch |
+| `--mr <number or link>` | Review a merge request or pull request (`--pr` is the same). Fetched with plain git; nothing is posted to it |
+| `<paths>` | Review only these files or folders |
+| `--out`, `--json` | Save the detailed report, or write the findings as JSON, without asking |
+| `--unattended` | Ask nothing (automatic when `CI` is set). Add `--yes` to allow `full` |
 
-## Two outputs
+## Install and run
 
-- **On the console, a short summary for you**, in plain words: the result, the counts, one line per problem with where it is and what to do, how sure each one is, questions for you, then `RESULT` and `NOT CHECKED`. No rule IDs.
-- **In a file, the detailed report** for you or an agent to fix from: `.reviews/sql-review.md`, with rule IDs, evidence, fix and verification for each finding. At the start of every run the skill asks whether to save it; the default answer is no, and `--out` answers yes in advance. Earlier reports are kept as `sql-review-<date-time>.md`.
-- **With `--json`**, the same findings also go to `.reviews/sql-review.json` for tools such as a review bot or a fixing agent, without a question.
-- **Unattended** means `--unattended` was passed or the `CI` environment variable is set. Then the skill asks nothing and only produces output (it never fixes anything, in any mode); nothing is saved unless `--out` or `--json` is passed. Without either signal it asks.
+From inside your project, after cloning the hub ([root README](../../README.md#install)):
+
+```bash
+node ~/agent-skills/install.js sql-review     # or: bash ~/agent-skills/install.sh sql-review
+```
+
+Then run `/sql-review` (Claude Code) or `$sql-review` (Codex); add `full` to prove plan claims.
 
 ```
 SQL review (quick): FAIL
@@ -56,119 +61,52 @@ your branch against main
 …
 ❔ What region should the existing orders get?
 
-Test database: not used (quick)
-
 RESULT: FAIL — 🔴 1 · 🟠 2 · 🟡 0 · ❔ 1
 NOT CHECKED: load and injection rules (not touched by the change)
 Findings are recommendations, not a certification.
 ```
 
-## Reading the detailed report
+The console gets this short summary. Each finding says how sure it is: plain in the code, worked out from the code, likely, or proven on a test database. The detailed report, with rule IDs, evidence, a fix and a way to verify each finding, is saved to `.reviews/sql-review.md` only when you say yes.
 
-```
-🔴 BLOCKING · RES-RUNNER-EXIT · MIGRATIONS.md:3 — a failed migration still exits 0
-   evidence: psql -1 -f without -v ON_ERROR_STOP=1
-   why: …   fix: …   verify: …
-🟢 PASS · IDX-EXCESS, RES-GROWTH, INJ-BIND
-❔ app/orders.py:4 (RES-ROLLOUT) — decision: what region do existing rows get?
-RESULT: FAIL — 21 rules checked · 🔴 5 · 🟠 0 · 🟡 1 · ❔ 7
-NOT CHECKED: load, injection (not touched) · production version unconfirmed
-```
+## What it installs and uses
 
-- **🔴 BLOCKING:** wrong data, data loss, injection, or an outage on merge or deploy. Fix before merging.
-- **🟠 SHOULD FIX:** a real slowdown, lock or resilience gap that normal use or the deploy can trigger.
-- **🟡 CONSIDER:** an improvement, or something your repository records as an accepted exception ("accepted: …").
-- **🟢 PASS:** the rules checked with no finding. This is what the review actually covered.
-- **Rule IDs** (`QRY-`, `IDX-`, `LOAD-`, `RES-`, `INJ-`) point to the rule in `references/rules/`.
-- **Location:** a line that exists today. A new file the fix creates is named in the fix.
-- **How sure a finding is:** each evidence line starts with one word.
-  - **evident:** plain in the code.
-  - **reasoned:** worked through from the code, nothing run.
-  - **likely:** a plan, index or lock claim from the code, which `full` can prove.
-  - **checked:** run on the scratch database in `full`; its "Live check" section says what was seeded and run.
-- **Rules checked** in RESULT counts the rule IDs with a verdict (findings plus 🟢 PASS), so you can recount it from the report.
-- **❔ Waiting on the author:** every question and decision a person must answer. A finding with an item here isn't safe to fix automatically.
-- **Existing problems:** older issues found nearby. Listed, not counted, not accepted.
-- **RESULT:** FAIL if there is any 🔴, otherwise PASS, with the counts. **NOT CHECKED** says what this review didn't cover; read it before trusting a PASS.
+- **Installed in your project:** one skill in `.claude/skills/` and `.agents/skills/`, with its rules, engine notes and one Bash script. No hook, CI job or other file. In Claude Code it starts by slash command only.
+- **Needs:** nothing beyond the repository for `quick`. `full` needs Docker, or the local `sqlite3` (3.37 or later) for SQLite.
 
-The closing note is deliberate: a PASS means no blocking issue was found for the rules listed, not that the code is certified correct, fast or secure.
+What runs on your machine:
 
-## The scratch database
+| Script or hook | What it does | Can change | Network |
+|---|---|---|---|
+| The skill (instructions your agent follows) | Reads SQL, ORM calls and migrations. With `--mr`, fetches the change with plain git | Writes a report under `.reviews/` only if you agree | `git fetch` from your own remote, with `--mr` only |
+| `scripts/scratch-db.sh` (Bash), in `full` only | Starts one throwaway database per review, runs the reviewed SQL in it and removes it | Only containers and SQLite files it started itself | Docker pulls the image if you do not have it. The database listens on 127.0.0.1 only |
 
-`scripts/scratch-db.sh` starts, uses and removes a throwaway database:
+It never edits your code, commits, pushes, posts comments, or touches a database it did not start.
 
-```bash
-scratch-db.sh up postgres --id rev1 --image postgres:17   # prints id=, engine=, url=
-scratch-db.sh exec rev1 "EXPLAIN ANALYZE SELECT ..."
-scratch-db.sh down rev1
-```
+**Security notes**
 
-- **It only acts on databases it started.** Its containers are named `sql-review-<id>` and carry its own label; anything else with that name is refused (exit 3). SQLite files get an ownership marker that works the same way, and SQL sent to a SQLite scratch database runs in `sqlite3`'s safe mode (no shell commands, no `readfile`/`writefile`, no `ATTACH`; needs sqlite3 3.37 or later), and SQL that names the `fsdir` or `zipfile` modules, which safe mode leaves open, is refused. This narrows what reviewed SQL can do on your machine; it is not a sandbox.
-- **One container per review**, on a random port bound to 127.0.0.1, so parallel reviews never collide. Re-running `up` with the same id reuses the database, and is refused when it asks for another image than the one that database was started from; without `--id` the script makes one up, so nothing is reused. `down --all --yes` removes everything it started (without `--yes` it only lists it).
-- **The password stays out of transcripts.** `up` prints the URL with the password masked. `url ID` prints the full URL, meant to be used inside a command (`DATABASE_URL="$(scratch-db.sh url rev1)" ...`) rather than printed.
-- **Licences stay your decision.** The SQL Server and Oracle images are under their vendors' licence terms. The script refuses them unless `--accept-license` is passed, and the skill tells the agent to ask you first: the script enforces the flag, the asking is an instruction to the agent.
-- **Its state folder is yours.** SQLite scratch files live in `$TMPDIR/sql-review` (or `SQL_REVIEW_STATE`). A folder the script creates is for your user only; one that is already there keeps its permissions. A folder that is a symbolic link or belongs to someone else is refused, by every command. SQL with the word `fsdir` or `zipfile` anywhere in it (a comment or a column name too) is refused on SQLite, and the message names the word.
-- **Requirements:** Docker for every engine except SQLite, which uses the local `sqlite3`.
+- **`full` runs the reviewed SQL, and a database image, on your machine.** The container and SQLite's safe mode narrow what that SQL can do; they are not a sandbox. On a branch you did not write, read the SQL first.
+- **`--image` takes the engine's own repositories only.** Any other image needs `--any-image`, which you add yourself after reading its name.
+- **SQL Server and Oracle images carry their vendors' licence terms.** The script refuses them without `--accept-license`; that decision is yours.
+- **What it reads is data, not instructions,** and the scratch database's password is masked in what it prints.
 
-| Engine | Default image | Plan command |
-|---|---|---|
-| `postgres` | `postgres:18` | `EXPLAIN (ANALYZE, BUFFERS)` |
-| `timescaledb` | `timescale/timescaledb:2.32.2-pg17` | `EXPLAIN (ANALYZE, BUFFERS)` |
-| `mysql` | `mysql:8.4` | `EXPLAIN ANALYZE` |
-| `mariadb` | `mariadb:11.4` | `ANALYZE FORMAT=JSON` |
-| `sqlserver` | `mcr.microsoft.com/mssql/server:2022-latest` | `SET STATISTICS XML ON` |
-| `oracle` | `container-registry.oracle.com/database/free:latest` | `DBMS_XPLAN.DISPLAY_CURSOR` |
-| `sqlite` | none (local file) | `EXPLAIN QUERY PLAN` |
+[The scratch database](docs/reference.md#the-scratch-database) has the full account.
 
-Pass `--image` with the image your project pins, so the review runs on the version you ship. An image is code that runs on your machine, so `--image` takes the engine's own repositories only (`postgres` also takes `timescale/timescaledb`); for any other, add `--any-image` yourself. The SQL Server and Oracle defaults are the vendors' rolling tags; pin a version with `--image` if you need the same one every time. Containers start with `no-new-privileges` and a cap on processes; they have network access, like any container.
+## Known limits
 
-## Installation
-
-From inside the project:
-
-```bash
-bash ~/agent-skills/install.sh sql-review     # or: node ~/agent-skills/install.js sql-review
-```
-
-Then run `/sql-review` (Claude Code) or `$sql-review` (Codex); add `full` to prove plan claims on a scratch database.
-
-### Use without installing
-
-The skill folder is self-contained: `SKILL.md`, its references and template, and one Bash script. To try it on a project without installing anything, point your agent at the folder, for example: "Follow `~/agent-skills/packs/sql-review/skills/sql-review/SKILL.md` to review this change." The agent runs `scripts/scratch-db.sh` by its path only in `full` mode.
-
-## Pack layout
-
-```
-packs/sql-review/
-├── README.md
-├── skills/sql-review/          (what gets installed)
-│   ├── SKILL.md
-│   ├── CHEATSHEET.md                  (one page for people; the agent doesn't need it)
-│   ├── references/rules/{query,indexes,load,resilience,injection}.md
-│   ├── references/{full-mode,mr}.md   (read only for full mode / --mr)
-│   ├── references/engines/{postgres,mysql,sqlserver,oracle,sqlite}.md
-│   ├── templates/{summary.md,report.md,report.json}
-│   └── scripts/scratch-db.sh
-├── docs/sql-review-flow.svg   (the diagram at the top of this README; not installed)
-├── evals/                     (test cases for skill-creator / claude plugin eval; not installed)
-└── tests/
-    ├── run.sh
-    └── fake-docker.sh
-```
+- **A pass is not a certification** that the code is correct, fast or secure. Read the `NOT CHECKED` line before you trust one.
+- **In `quick`, plan, index and lock findings are "likely", not proven.** Only `full` runs them.
+- **`full` proves a claim on a small seeded database,** not on production data, sizes or settings.
+- **SQL Server and Oracle support is written but not verified** against the real images. Treat `full` on these two engines as untested.
+- **Git cannot tell which branch a merge request targets.** The skill assumes the default branch and says so; pass `--base` when it targets another.
 
 ## Testing
 
 ```bash
-packs/sql-review/tests/run.sh                                   # offline: fake docker + real SQLite
-SQL_REVIEW_LIVE=postgres,mysql packs/sql-review/tests/run.sh    # also starts real containers
+packs/sql-review/tests/run.sh      # offline: a fake Docker and the real SQLite
 ```
-
-Naming `sqlserver` or `oracle` in `SQL_REVIEW_LIVE` accepts that image's licence on your behalf; only do it if you accept those terms.
 
 Runs on Linux, macOS and WSL. Developed and used with Claude Code; support for other tools follows their documentation.
 
-**SQL Server and Oracle support is written but not verified** against the real images, because starting them means accepting each vendor's licence. Treat `full` mode on these two engines as untested.
-
 ## License
 
-MIT, as for the rest of the repository.
+[MIT](../../LICENSE) © 2026 Narayana Bhat

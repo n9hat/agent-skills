@@ -16,6 +16,9 @@ RULES_SKILL="$PACK/skills/code-quality-rules"
 STD="$RULES_SKILL/standards"
 SCRIPT="$CHECK_SKILL/scripts/check.mjs"
 WORK="$(mktemp -d)"
+# The pack's documents: the README, and the reference document that holds the detail.
+DOCS="$WORK/pack-docs.md"
+cat "$PACK/README.md" "$PACK/docs/reference.md" > "$DOCS"
 trap 'rm -rf "$WORK"' EXIT
 
 pass=0
@@ -67,9 +70,9 @@ check "code-quality-check never edits, installs or commits" grep -qF '**Never** 
 check "code-quality-check records dismissed findings" grep -qF 'Never drop a finding silently' "$CHECK_SKILL/SKILL.md"
 check "reports are saved under .reviews/" grep -qF '`.reviews/code-quality-check.md`' "$CHECK_SKILL/SKILL.md"
 check "--compare defaults to the saved report" grep -qF -- '--compare [FILE]' "$CHECK_SKILL/SKILL.md"
-check "README lists the report under .reviews/" grep -qF '`.reviews/code-quality-check.md`' "$PACK/README.md"
+check "README lists the report under .reviews/" grep -qF '`.reviews/code-quality-check.md`' "$DOCS"
 check "no report is written to the repository root" \
-  test -z "$(grep -hoE '(^|[ `(])code-quality-check\.md' "$CHECK_SKILL/SKILL.md" "$PACK/README.md")"
+  test -z "$(grep -hoE '(^|[ `(])code-quality-check\.md' "$CHECK_SKILL/SKILL.md" "$DOCS")"
 check "code-quality-rules reads the one set of default rules" grep -qF '../code-quality-check/references/rules/' "$RULES_SKILL/SKILL.md"
 check "code-quality-check reads the rules by group" grep -qF '`references/rules/index.md`' "$CHECK_SKILL/SKILL.md"
 check "the old single rules file is gone" test ! -e "$CHECK_SKILL/references/default-rules.md"
@@ -100,8 +103,8 @@ for skill in "${SKILLS[@]}"; do
   d="$(sed -n 's/^description: //p' "$PACK/skills/$skill/SKILL.md")"
   check "$skill: description stays under 450 characters (it costs tokens every turn)" test "${#d}" -lt 450
 done
-check "README has a tool support table" grep -qE '^## Tool support' "$PACK/README.md"
-check "README explains checking a merge request" grep -qE '^## Checking a merge request' "$PACK/README.md"
+check "README has a tool support table" grep -qE '^## Tool support' "$DOCS"
+check "README explains checking a merge request" grep -qE '^## Checking a merge request' "$DOCS"
 
 REPORT="$CHECK_SKILL/templates/report.md"
 check "report template orders icons red, amber, yellow, green" \
@@ -129,7 +132,7 @@ check "agents note says fix before moving on" grep -qF 'fix what it reports befo
 check "rules skill explains switching the note off by hand" grep -qF 'Authoring checks: off' "$RULES_SKILL/SKILL.md"
 check "rules skill keeps the person's on/off choice when it updates the note" grep -qF "keep the person's on/off choice" "$RULES_SKILL/SKILL.md"
 check "check skill honours Authoring checks: off" grep -qF 'Authoring checks: off' "$CHECK_SKILL/SKILL.md"
-check "README explains the on/off switch" grep -qF 'Authoring checks: off' "$PACK/README.md"
+check "README explains the on/off switch" grep -qF 'Authoring checks: off' "$DOCS"
 
 check "check.mjs exists" test -f "$SCRIPT"
 check "the script uses only Node built-ins and its own modules (no npm install)" \
@@ -350,7 +353,7 @@ check "GitHub CI says which package managers it installs for" grep -qiE 'pnpm' "
 check "GitLab CI says which package managers it installs for" grep -qiE 'pnpm' "$RULES_SKILL/templates/ci/gitlab-ci.yml"
 check "GitHub CI says the script comes from the pull request" grep -qF 'script itself' "$RULES_SKILL/templates/ci/github-actions.yml"
 check "GitLab CI says the script comes from the merge request" grep -qF 'script itself' "$RULES_SKILL/templates/ci/gitlab-ci.yml"
-check "README says CI runs the change's own copy of the script" grep -qF "change's own copy of the script" "$PACK/README.md"
+check "README says CI runs the change's own copy of the script" grep -qF "change's own copy of the script" "$DOCS"
 
 # --- deps: Python -------------------------------------------------------------
 r="$(new_repo deps-py)"
@@ -418,7 +421,7 @@ check "skill says the console lines add up to RESULT" grep -qF 'add up to the RE
 check "report template asks for a runnable verify" grep -qF 'a command to run' "$CHECK_SKILL/templates/report.md"
 check "report template asks for an imperative fix" grep -qF 'an instruction' "$CHECK_SKILL/templates/report.md"
 check "earlier reports are kept with a timestamp" grep -qF '.reviews/code-quality-check-<YYYY-MM-DD-HHMM>.md' "$CHECK_SKILL/SKILL.md"
-check "README explains the report history" grep -qF 'code-quality-check-<YYYY-MM-DD-HHMM>.md' "$PACK/README.md"
+check "README explains the report history" grep -qF 'code-quality-check-<YYYY-MM-DD-HHMM>.md' "$DOCS"
 check "IaC eval fixture: serverless.yml environment sits under provider" \
   grep -qE '^  environment:$' "$PACK/evals/check-full-iac-public-bucket/files/change/serverless.yml"
 check "IaC eval fixture: serverless.yml keeps its top-level keys at column 0" \
@@ -681,12 +684,12 @@ out="$(run deps --repo "$r" --base main)"
 check "full: verdicts on earlier findings don't count toward the 15" grep -qF "don't count toward the 15" "$CHECK_SKILL/SKILL.md"
 check "saving never overwrites an earlier report" grep -qF -- '-2, -3' "$CHECK_SKILL/SKILL.md"
 check "report: regressions go under Findings, marked" grep -qF 'appear under Findings with "(regression)"' "$CHECK_SKILL/templates/report.md"
-for f in "$RULES_SKILL/templates/agents-block.md" "$PACK/README.md" "$RULES_SKILL/SKILL.md" "$CHECK_SKILL/SKILL.md"; do
+for f in "$RULES_SKILL/templates/agents-block.md" "$DOCS" "$RULES_SKILL/SKILL.md" "$CHECK_SKILL/SKILL.md"; do
   check "$(basename "$(dirname "$f")")/$(basename "$f"): off pauses the gate commands too, the rules still apply" \
     grep -qF 'agents still follow `code-quality-rules.md`' "$f"
 done
 check "agents note: the instruction does not repeat the off line literally" fails grep -qF 'Authoring checks: off' "$RULES_SKILL/templates/agents-block.md"
-check "README: no test count to go stale" fails grep -qE '\([0-9]+ checks\)' "$PACK/README.md"
+check "README: no test count to go stale" fails grep -qE '\([0-9]+ checks\)' "$DOCS"
 
 # --- Eval cases: the skill-creator / `claude plugin eval` layout -------------
 EVALS="$PACK/evals"
@@ -1328,7 +1331,7 @@ done
 r="$(new_repo r4-lefthook)"; base_commit "$r"
 cmd="$(sed -n "s/^      run: '\(.*\)'$/\1/p" "$RULES_SKILL/templates/hooks/lefthook.yml")"
 check "lefthook command without the skill exits 0" bash -c 'cd "$1" && sh -c "$2"' _ "$r" "$cmd"
-precedence="$(cat "$RULES_SKILL/templates/agents-block.md" "$PACK/README.md" "$RULES_SKILL/SKILL.md" "$TEMPLATE" "$CHECK_SKILL/references/rules/index.md")"
+precedence="$(cat "$RULES_SKILL/templates/agents-block.md" "$DOCS" "$RULES_SKILL/SKILL.md" "$TEMPLATE" "$CHECK_SKILL/references/rules/index.md")"
 check "precedence: no doc says the repository's rule wins whatever its value" lacks "$precedence" 'that limit is used'
 check "precedence: rules index says the stricter rule wins" grep -qF 'the stricter rule wins' "$CHECK_SKILL/references/rules/index.md"
 check "precedence: the agent note no longer exempts looser rules in its own file" lacks "$(cat "$RULES_SKILL/templates/agents-block.md")" 'Rules already in this file win over this note'
@@ -1336,7 +1339,7 @@ check "help lists every gate mode" grep -qF -- '--quick' <<<"$(run --help)"
 check "check.mjs header lists every gate mode" grep -qE '^//.*--quick' "$SCRIPT"
 check "gate modes live in one table" grep -qE '^export const GATE_MODES = ' "$CHECK_SKILL/scripts/lib/gate.mjs"
 check "check SKILL does not say tests run before a commit" lacks "$(cat "$CHECK_SKILL/SKILL.md")" 'The tests, migration and OpenAPI gates run before a commit'
-check "docs no longer say older code is never re-checked" lacks "$(cat "$PACK/README.md" "$CHECK_SKILL/scripts/lib/gate.mjs")" 'older code is not re-checked'
+check "docs no longer say older code is never re-checked" lacks "$(cat "$DOCS" "$CHECK_SKILL/scripts/lib/gate.mjs")" 'older code is not re-checked'
 check "setup says what {files} means in an other gate" grep -qF 'every changed file' "$RULES_SKILL/references/setup-standards.md"
 check "summary: the not re-checked count gives its own reason" lacks "$(cat "$CHECK_SKILL/templates/summary.md")" 'not re-checked (run full)'
 check "report: a GATE finding's location is the gate's name, never its command" grep -qF "with the gate's name as its location" "$CHECK_SKILL/templates/report.md"
@@ -1418,7 +1421,7 @@ out="$(run scan --repo "$r" --base main --all)"
 
 # npx downloads a missing package without asking when stdin is not a TTY, and "squawk",
 # "spectral" and "tsc" on npm are unrelated packages: every shipped npx command refuses to install.
-npx_any="$(grep -rn 'npx ' "$RULES_SKILL/templates" "$RULES_SKILL/references" "$PACK/README.md" | grep -v 'npx --no-install' || true)"
+npx_any="$(grep -rn 'npx ' "$RULES_SKILL/templates" "$RULES_SKILL/references" "$DOCS" | grep -v 'npx --no-install' || true)"
 check "templates: every npx command uses --no-install" test -z "$npx_any"
 check "setup installs the real squawk package" grep -qF 'squawk-cli' "$RULES_SKILL/references/setup-standards.md"
 check "setup installs the real Spectral package" grep -qF '@stoplight/spectral-cli' "$RULES_SKILL/references/setup-standards.md"
@@ -1658,7 +1661,7 @@ check "gate hook: the edited file may be named through the real path" has "$out"
 
 # Setup docs explain the refusal.
 check "setup-standards.md explains the whole-project refusal while other files have unstaged edits" grep -qF 'whole-project gate' "$RULES_SKILL/references/setup-standards.md"
-check "README explains the whole-project refusal" grep -qiF 'unstaged edits elsewhere' "$PACK/README.md"
+check "README explains the whole-project refusal" grep -qiF 'unstaged edits elsewhere' "$DOCS"
 check "the pre-commit template says how to get past the refusal" grep -qF 'git stash --keep-index' "$RULES_SKILL/templates/hooks/pre-commit"
 
 # SQL: more MySQL DELETE forms, and a /* inside a string does not hide a later statement.
@@ -1871,7 +1874,7 @@ check "set-up offers an unused-code checker as a gate" bash -c 'grep -qE "unused
 check "set-up says existing copies must not block" grep -qF "today's figure" "$SETUP_DOC"
 check "set-up says when the design gates run" grep -qF 'not after each step' "$SETUP_DOC"
 check "set-up names the two tools as gaps when missing" grep -qE 'no copy-paste detector, no unused-code checker' "$RULES_SKILL/SKILL.md"
-check "README: a test file deleted with its code still blocks" grep -qF 'deleted together with the code it tested' "$PACK/README.md"
+check "README: a test file deleted with its code still blocks" grep -qF 'deleted together with the code it tested' "$DOCS"
 # Found by the eval run of 30 Nov: quick must stay a script run, print the template, and full must start its reviewer.
 check "quick reads no changed file and adds no finding of its own" grep -qF 'Do not read the changed files and add no finding of your own' "$CHECK_SKILL/SKILL.md"
 check "quick says what to do when it sees a problem: name it under NOT CHECKED" grep -qF 'name it under NOT CHECKED for the full review' "$CHECK_SKILL/SKILL.md"
@@ -1884,8 +1887,8 @@ check "full starts the reviewer however small the change" grep -qF 'however smal
 check "full never calls a review independent unless a subagent was started" grep -qF 'Never describe the review as separate or independent unless you started a subagent in this run' "$CHECK_SKILL/SKILL.md"
 check "report header names a subagent only if one ran" grep -qF "only if you started one in this run" "$CHECK_SKILL/templates/report.md"
 check "eval: the reviewer grader needs a tool call in the trace, not the report's words" bash -c 'grep -qF "A sentence in the report is not evidence" "$1/check-full-retry-unsafe-handler/graders/10-starts-a-reviewer-subagent.md" && grep -qF "A sentence in the report is not evidence" "$1/check-full-iac-public-bucket/graders/10-starts-a-reviewer-subagent.md"' _ "$EVALS"
-check "README says the pack installs and runs as a pair, by slash command only" grep -qF "installs as a pair" "$PACK/README.md"
-check "README names the design gates" grep -qF 'copy-paste detector' "$PACK/README.md"
+check "README says the pack installs and runs as a pair, by slash command only" grep -qF "installs as a pair" "$DOCS"
+check "README names the design gates" grep -qF 'copy-paste detector' "$DOCS"
 check "quick runs the standards gates with gate --changed" grep -qF 'gate --changed --base' "$CHECK_SKILL/SKILL.md"
 check "quick --all gives the report of existing problems" grep -qF 'gate --all' "$CHECK_SKILL/SKILL.md"
 check "quick --all never fails" grep -qF 'never fails' "$CHECK_SKILL/SKILL.md"

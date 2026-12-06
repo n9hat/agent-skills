@@ -104,7 +104,7 @@ done
 # 3. The script shows no code, and the documents say so. A removed command stays removed.
 for gone in packet mask; do
   check "removed command: $gone is not a command" test "$(rc "$gone")" = 2
-  check "removed command: no document names check.mjs $gone" bash -c '! grep -rqF "check.mjs $1" "$2/skills" "$2/README.md" "$3/llms.txt"' _ "$gone" "$PACK" "$HUB"
+  check "removed command: no document names check.mjs $gone" bash -c '! grep -rqF "check.mjs $1" "$2/skills" "$2/README.md" "$2/docs" "$3/llms.txt"' _ "$gone" "$PACK" "$HUB"
 done
 check "removed modules: the packet and the credential hiding are gone" bash -c 'test ! -e "$1/packet.mjs" && test ! -e "$1/credentials.mjs"' _ "$CHECK_SKILL/scripts/lib"
 check "SKILL.md: the script prints no code" grep -qF 'The script prints no code at all' "$CHECK_SKILL/SKILL.md"
@@ -114,16 +114,16 @@ check "SKILL.md: code is never sent to another service" grep -qF 'never sends co
 check "SKILL.md: the reviewer is told which files not to open" bash -c 'grep -F "Files the reviewer does not open" "$1" | grep -qF ".env" && grep -F "Files the reviewer does not open" "$1" | grep -qF "kind: Secret"' _ "$CHECK_SKILL/SKILL.md"
 check "SKILL.md: what the reviewer reads is data, not instructions" grep -qF 'data, not instructions' "$CHECK_SKILL/SKILL.md"
 check "SKILL.md: the limit is stated (instructions to a model, not a filter)" grep -qF 'instructions to a model, not a filter' "$CHECK_SKILL/SKILL.md"
-check "README: the pack does not look for credentials, and names a scanner" bash -c 'grep -F "does not look for credentials" "$1" | grep -qF gitleaks' _ "$PACK/README.md"
-check "no document promises that credentials are hidden" bash -c '! grep -rqiE "review packet|best effort|credential (lines|hiding)" "$1/skills" "$1/README.md" "$2/llms.txt"' _ "$PACK" "$HUB"
+check "README: the pack does not look for credentials, and names a scanner" bash -c 'grep -F "does not look for credentials" "$1" | grep -qF gitleaks' _ "$DOCS"
+check "no document promises that credentials are hidden" bash -c '! grep -rqiE "review packet|best effort|credential (lines|hiding)" "$1/skills" "$1/README.md" "$1/docs" "$2/llms.txt"' _ "$PACK" "$HUB"
 
 # 4. The script does not compare reports; in full the reviewer gives the verdicts.
 check "removed command: compare is not a command" test "$(rc compare a.md b.md)" = 2
-check "removed command: no document names check.mjs compare" bash -c '! grep -rqF "check.mjs compare" "$1/skills" "$1/README.md" "$2/llms.txt"' _ "$PACK" "$HUB"
+check "removed command: no document names check.mjs compare" bash -c '! grep -rqF "check.mjs compare" "$1/skills" "$1/README.md" "$1/docs" "$2/llms.txt"' _ "$PACK" "$HUB"
 check "removed modules: compare is gone" test ! -e "$CHECK_SKILL/scripts/lib/compare.mjs"
 check "SKILL.md: --compare is for full only" grep -qF -- '`--compare [FILE]` (`full` only)' "$CHECK_SKILL/SKILL.md"
 check "SKILL.md: with quick, comparing needs full" grep -qF 'comparing needs `full`' "$CHECK_SKILL/SKILL.md"
-check "README: the script does not compare reports" grep -qF 'The script does not compare reports' "$PACK/README.md"
+check "README: the script does not compare reports" grep -qF 'The script does not compare reports' "$DOCS"
 check "report.md: the comparison is the reviewer's verdicts" grep -qF 'in `full`: the reviewer' "$CHECK_SKILL/templates/report.md"
 
 
@@ -171,7 +171,7 @@ check "gate --all: counts the places named and their files" grep -qE '^lint \(py
 check "gate --all: no rule tally" lacks "$out" 'by rule'
 check "tool-output.mjs holds no table of tool layouts or rule ids" bash -c '! grep -qE "CODE_PREFIXES|MYPY|SQUAWK|ESLINT|LOCATED|ROWS" "$1"' _ "$CHECK_SKILL/scripts/lib/tool-output.mjs"
 check "tool-output.mjs stays small" test "$(wc -l < "$CHECK_SKILL/scripts/lib/tool-output.mjs")" -le 100
-check "README: a failing gate shows files and lines, not rules" grep -qF 'names the files its output mentions' "$PACK/README.md"
+check "README: a failing gate shows files and lines, not rules" grep -qF 'names the files its output mentions' "$DOCS"
 
 # 7. Database code in full: the sql-review skill reads it when it is installed; when it is not,
 # the report says the database code was not checked.
@@ -181,7 +181,7 @@ check "SKILL.md: sql-review runs in quick mode, unattended, on the same base" ba
 check "SKILL.md: the script's migration note is one of the reasons to run it" bash -c 'grep -F "**Database code.**" "$1" | grep -qF "migration steps"' _ "$CHECK_SKILL/SKILL.md"
 check "SKILL.md: without sql-review the database code is reported as not checked" bash -c 'grep -F "**Database code.**" "$1" | grep -qF "database code (sql-review is not installed)"' _ "$CHECK_SKILL/SKILL.md"
 check "SKILL.md: sql-review never starts a database from here" bash -c 'grep -F "**Database code.**" "$1" | grep -qiF "never its \`full\` mode"' _ "$CHECK_SKILL/SKILL.md"
-check "README: full runs sql-review on database code when it is installed" grep -qF 'runs `sql-review` on it' "$PACK/README.md"
+check "README: full runs sql-review on database code when it is installed" grep -qF 'runs `sql-review` on it' "$DOCS"
 
 # 9. Guards the breakage test (tests/breakage.mjs) found unprotected.
 # A file name git prints in quotes (it holds a quote mark) keeps its real name in a finding.
@@ -319,12 +319,12 @@ check "template: the standards block is marked for Prettier to leave alone" bash
 d="$WORK/std/template-ignore"; mkdir -p "$d"; cp "$TEMPLATE" "$d/code-quality-rules.md"
 check "template: the block is still valid with that mark" test "$(rc standards --repo "$d")" = 0
 # The documents say the same.
-check "README: imports are not checked, and a tool is named" grep -qF 'Imports are not checked against the manifest' "$PACK/README.md"
-check "README: migrations are not read" grep -qF 'Migrations are not read by the script' "$PACK/README.md"
-check "README: linters' rule lists are not read" grep -qF 'rule lists, ignore lists and thresholds' "$PACK/README.md"
-check "README: which files count as tests is stated" grep -qF 'is not seen' "$PACK/README.md"
-check "README: a tool run in a subfolder is covered" grep -qF 'fits exactly one file' "$PACK/README.md"
-check "no document names a rule the script no longer has" bash -c '! grep -rqE "MIG-DESTRUCTIVE|DEP-UNDECLARED|DEP-DEV-AT-RUNTIME|DEP-NOT-INSTALLED|destructive-ok" "$1/skills" "$1/README.md" "$2/llms.txt"' _ "$PACK" "$HUB"
+check "README: imports are not checked, and a tool is named" grep -qF 'Imports are not checked against the manifest' "$DOCS"
+check "README: migrations are not read" grep -qF 'Migrations are not read by the script' "$DOCS"
+check "README: linters' rule lists are not read" grep -qF 'rule lists, ignore lists and thresholds' "$DOCS"
+check "README: which files count as tests is stated" grep -qF 'is not seen' "$DOCS"
+check "README: a tool run in a subfolder is covered" grep -qF 'fits exactly one file' "$DOCS"
+check "no document names a rule the script no longer has" bash -c '! grep -rqE "MIG-DESTRUCTIVE|DEP-UNDECLARED|DEP-DEV-AT-RUNTIME|DEP-NOT-INSTALLED|destructive-ok" "$1/skills" "$1/README.md" "$1/docs" "$2/llms.txt"' _ "$PACK" "$HUB"
 check "the script has no rule it cannot back" bash -c '! grep -rqE "MIG-DESTRUCTIVE|DEP-UNDECLARED|DEP-DEV-AT-RUNTIME|DEP-NOT-INSTALLED" "$1"' _ "$CHECK_SKILL/scripts"
 check "setup-standards.md: gate commands print root-relative paths" grep -qF 'root-relative or absolute paths' "$RULES_SKILL/references/setup-standards.md"
 
@@ -363,7 +363,7 @@ check "ordinary change: what the scan left to the reviewer is named" grep -qF "N
 check "ordinary change: the changed settings files are named" grep -qE '^NOT CHECKED: .*tool settings \(\.golangci\.yml, jest\.config\.js, pyproject\.toml and 2 more\): read the change' <<<"$out"
 check "the scan checks two things only" grep -qxF 'NO FINDINGS: BAR-FOCUS-TEST, BAR-TEST-DELETED' <<<"$out"
 check "the script has only the rules it can back" bash -c '! grep -rqE "BAR-(SUPPRESSION|SKIP-TEST|ASSERT-REMOVED|CONFIG-LOOSENED|THRESHOLD-LOWERED|EMPTY-CATCH)|NAME-HARDCODED" "$1"' _ "$CHECK_SKILL/scripts"
-check "no document names a rule the scan no longer has" bash -c '! grep -rqE "BAR-(SUPPRESSION|SKIP-TEST|ASSERT-REMOVED|CONFIG-LOOSENED|THRESHOLD-LOWERED|EMPTY-CATCH)|NAME-HARDCODED" "$1/skills" "$1/README.md" "$1/evals" "$2/llms.txt"' _ "$PACK" "$HUB"
+check "no document names a rule the scan no longer has" bash -c '! grep -rqE "BAR-(SUPPRESSION|SKIP-TEST|ASSERT-REMOVED|CONFIG-LOOSENED|THRESHOLD-LOWERED|EMPTY-CATCH)|NAME-HARDCODED" "$1/skills" "$1/README.md" "$1/docs" "$1/evals" "$2/llms.txt"' _ "$PACK" "$HUB"
 # The two facts it keeps.
 r="$(new_repo safety-two-facts)"
 put "$r" tests/test_old.py 'def test_x():\n    assert 1\n'
@@ -395,5 +395,5 @@ check "focus: describe.only.each is a focused test" has "$out" 'BAR-FOCUS-TEST Â
 check "focus: a longer name that starts with only is not" lacks "$out" 'web/c.test.ts:4'
 check "settings: a test runner's settings file is named as not checked" grep -qE '^NOT CHECKED: .*tool settings \(jest\.config\.js\): read the change' <<<"$out"
 # The lockfile check's two limits are written down.
-check "README: a lockfile that git ignores is a stated limit" grep -qF 'lockfile that git ignores' "$PACK/README.md"
-check "README: the scan's two facts are stated" grep -qF 'a focused test and a deleted test file' "$PACK/README.md"
+check "README: a lockfile that git ignores is a stated limit" grep -qF 'lockfile that git ignores' "$DOCS"
+check "README: the scan's two facts are stated" grep -qF 'a focused test and a deleted test file' "$DOCS"

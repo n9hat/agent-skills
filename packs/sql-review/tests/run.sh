@@ -17,6 +17,9 @@ HUB="$(cd "$PACK/../.." && pwd)"
 SKILL="$PACK/skills/sql-review"
 SCRATCH="$SKILL/scripts/scratch-db.sh"
 WORK="$(mktemp -d)"
+# The pack's documents: the README, and the reference document that holds the detail.
+DOCS="$WORK/pack-docs.md"
+cat "$PACK/README.md" "$PACK/docs/reference.md" > "$DOCS"
 trap 'rm -rf "$WORK"' EXIT
 
 pass=0
@@ -66,15 +69,15 @@ check "SKILL.md: unattended runs don't ask" grep -qi 'unattended' "$SKILL/SKILL.
 check "SKILL.md: --json writes .reviews/sql-review.json" grep -qF '.reviews/sql-review.json' "$SKILL/SKILL.md"
 check "SKILL.md: earlier reports are kept with a timestamp" grep -qF 'sql-review-<YYYY-MM-DD-HHMM>.md' "$SKILL/SKILL.md"
 check "SKILL.md points to the summary template" grep -qF 'templates/summary.md' "$SKILL/SKILL.md"
-check "README describes the two outputs" bash -c 'grep -qF ".reviews/sql-review.json" "$1" && grep -qi "console" "$1"' _ "$PACK/README.md"
+check "README describes the two outputs" bash -c 'grep -qF ".reviews/sql-review.json" "$1" && grep -qi "console" "$1"' _ "$DOCS"
 check "SKILL.md points to the report template" grep -qF 'templates/report.md' "$SKILL/SKILL.md"
 check "SKILL.md has quick and full modes" bash -c 'grep -q "^## quick" "$1" && grep -q "^## full" "$1"' _ "$SKILL/SKILL.md"
 check "full asks first and defaults to no" bash -c 'grep -qF "Proceed?" "$1" && grep -qi "default is no" "$1"' _ "$SKILL/SKILL.md"
 check "SKILL.md documents --json" grep -qF -- '--json' "$SKILL/SKILL.md"
 check "quick says reasoned, not checked" grep -qi 'reasoned' "$SKILL/SKILL.md"
 check "reports are saved under .reviews/" grep -qF '.reviews/sql-review.md' "$SKILL/SKILL.md"
-check "README says how to use it without installing" grep -qi 'without installing' "$PACK/README.md"
-check "README explains how to read the report" grep -q '^## Reading the detailed report' "$PACK/README.md"
+check "README says how to use it without installing" grep -qi 'without installing' "$DOCS"
+check "README explains how to read the report" grep -q '^## Reading the detailed report' "$DOCS"
 # Rules live in one file per group; each group says when it applies, and each rule starts with its ID.
 for group in query indexes load resilience injection; do
   check "rule group file: $group" test -f "$RULES/$group.md"
@@ -308,7 +311,7 @@ check "skill: --base must be a plain ref" grep -qF 'must not start with `-`' "$S
 check "mr: the number is digits only" grep -qF 'digits only' "$MRMD"
 check "full: an image named by the repository is shown and asked about" grep -qF -- '--any-image' "$FULLMD"
 check "full: the example lets the script make up the id" bash -c '! grep -qF -- "--id rev1" "$1"' _ "$FULLMD"
-check "README: the default images match the script" bash -c 'for e in postgres timescaledb mysql mariadb; do i="$(sed -n "s/^ *$e) *IMAGE=\([^;]*\);.*/\1/p" "$SCRATCH")"; grep -qF "| \`$e\` | \`$i\` |" "$1/README.md" || exit 1; done' _ "$PACK"
+check "reference: the default images match the script" bash -c 'for e in postgres timescaledb mysql mariadb; do i="$(sed -n "s/^ *$e) *IMAGE=\([^;]*\);.*/\1/p" "$SCRATCH")"; grep -qF "| \`$e\` | \`$i\` |" "$1/docs/reference.md" || exit 1; done' _ "$PACK"
 
 # Hardening: which image runs, with what rights, and where the script keeps its state.
 new_fake harden

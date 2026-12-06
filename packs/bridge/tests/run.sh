@@ -12,6 +12,9 @@ PACK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HUB="$(cd "$PACK/../.." && pwd)"
 SKILLS=(bridge-handoff bridge-takeover)
 WORK="$(mktemp -d)"
+# The pack's documents: the README, and the reference document that holds the detail.
+DOCS="$WORK/pack-docs.md"
+cat "$PACK/README.md" "$PACK/docs/reference.md" > "$DOCS"
 trap 'rm -rf "$WORK"' EXIT
 
 pass=0
@@ -63,7 +66,7 @@ check "Rules present in bridge-handoff" test -n "$(rules "$PACK/skills/bridge-ha
 check "Rules identical in both skills" \
   test "$(rules "$PACK/skills/bridge-handoff/SKILL.md")" = "$(rules "$PACK/skills/bridge-takeover/SKILL.md")"
 rule_lines() { grep '^- \*\*' <<<"$1"; }
-readme_rules() { awk '/^## /{p = ($0 == "## Ground rules")} p' "$PACK/README.md"; }
+readme_rules() { awk '/^## /{p = ($0 == "## Ground rules")} p' "$DOCS"; }
 check "README ground rules match the skills" \
   test "$(rule_lines "$(readme_rules)")" = "$(rule_lines "$(rules "$PACK/skills/bridge-handoff/SKILL.md")")"
 
@@ -82,9 +85,9 @@ check "note: names the command for the user instead of running the skill" \
 # The setting is not a lock: an agent asked in words can read the skill's file and follow it (seen
 # in a real session), so the README must not say the setting enforces more than it does.
 check "takeover: Claude Code does not start it by itself" grep -qx 'disable-model-invocation: true' "$TAKEOVER"
-check "README: says an agent asked in words can still follow the skill's file" grep -qF "read the skill's file and follow it" "$PACK/README.md"
+check "README: says an agent asked in words can still follow the skill's file" grep -qF "read the skill's file and follow it" "$DOCS"
 check "README: does not call the setting enforced, or say only the command starts it" \
-  bash -c '! grep -qiE "this is enforced|only its command starts it|only the command starts it|the command only" "$1"' _ "$PACK/README.md"
+  bash -c '! grep -qiE "this is enforced|only its command starts it|only the command starts it|the command only" "$1"' _ "$DOCS"
 check "llms.txt: does not say only the command starts it" fails grep -qF 'only `/bridge-takeover` starts it' "$HUB/llms.txt"
 check "handoff: can still be asked for in words" fails grep -q 'disable-model-invocation' "$PACK/skills/bridge-handoff/SKILL.md"
 # Only where this repository has the pack installed in itself (the public copy does not).

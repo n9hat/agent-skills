@@ -175,6 +175,17 @@ for pack in "$HUB"/packs/*/; do
   check "$name: the README shows the diagram" grep -qF "docs/$name-flow.svg" "$pack/README.md"
   check "$name: the diagram has a title and a description for screen readers" bash -c 'grep -q "<title" "$1" && grep -q "<desc" "$1"' _ "$pack/docs/$name-flow.svg"
   check "$name: the diagram stands still for people who ask for less motion" grep -qF 'prefers-reduced-motion' "$pack/docs/$name-flow.svg"
+  # The README holds what a user needs; the detail lives in docs/reference.md beside the diagram.
+  check "$name: the README is short (at most 160 lines)" test "$(wc -l < "$pack/README.md")" -le 160
+  check "$name: the README says what it installs and uses" grep -qx '## What it installs and uses' "$pack/README.md"
+  check "$name: the README has one table of what runs, what it can change and its network use" \
+    grep -qxF '| Script or hook | What it does | Can change | Network |' "$pack/README.md"
+  check "$name: that table names every script the pack ships" bash -c '
+    for s in "$1"/skills/*/scripts/*.*; do grep -qE "^\| .*\`[^\`]*$(basename "$s")\`" "$1/README.md" || { echo "not in the table: $s"; exit 1; }; done' _ "${pack%/}"
+  check "$name: has a reference document" test -s "$pack/docs/reference.md"
+  check "$name: the README links the reference document" grep -qF '(docs/reference.md' "$pack/README.md"
+  check "$name: the README carries no pack layout or self-test, and at most three FAQ questions" bash -c '
+    ! grep -qE "^## (Pack layout|Self-test|Works alongside|What this is not)" "$1" && test "$(awk "/^## /{p = (\$0 == \"## FAQ\")} p && /^### /" "$1" | wc -l)" -le 3' _ "$pack/README.md"
   check "$name: every slash command the cheat sheet names is a skill of the pack" bash -c '
     for c in $(grep -oE "\`/[a-z][a-z-]+" "$1" | tr -d "\`/" | sort -u); do [ -f "$2/skills/$c/SKILL.md" ] || { echo "no skill $c"; exit 1; }; done' _ "$cheat" "$pack"
 done
@@ -183,10 +194,14 @@ done
 latest="$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' "$HUB/CHANGELOG.md" | cut -c4-)"
 check "the changelog's newest section is a release" test -n "$latest"
 check "nothing waits under an Unreleased heading at a release" fails grep -qx '## Unreleased' "$HUB/CHANGELOG.md"
-for doc in README.md packs/bridge/README.md; do
-  check "$doc: every clone line pins the newest release" bash -c '
-    grep -q -- "--branch v" "$1" && ! grep -oE -- "--branch v[0-9.]+[0-9]" "$1" | grep -vqx -- "--branch v$2"' _ "$HUB/$doc" "$latest"
+check "README.md: the clone line pins a release" grep -q -- '--branch v' "$HUB/README.md"
+for doc in "$HUB/README.md" "$HUB"/packs/*/README.md "$HUB"/packs/*/docs/reference.md; do
+  check "${doc#"$HUB"/}: no clone line pins an older release" bash -c '
+    ! grep -oE -- "--branch v[0-9.]+[0-9]" "$1" | grep -vqx -- "--branch v$2"' _ "$doc" "$latest"
 done
+check "the root README is short (at most 100 lines)" test "$(wc -l < "$HUB/README.md")" -le 100
+check "contributor notes live in CONTRIBUTING.md, and the README links them" bash -c '
+  grep -q "^## Adding a pack" "$1/CONTRIBUTING.md" && grep -qF "(CONTRIBUTING.md)" "$1/README.md" && ! grep -qE "^## (Adding a pack|Repository layout)" "$1/README.md"' _ "$HUB"
 check "llms.txt names the newest release" grep -qF "Current release: v$latest." "$HUB/llms.txt"
 check "no pack is marked unreleased" bash -c '! grep -qi "unreleased" "$1" "$2"' _ "$HUB/README.md" "$HUB/llms.txt"
 for pack in "$HUB"/packs/*/; do
@@ -196,9 +211,9 @@ check "README says what works from a personal (home) install" grep -qF '~/.claud
 
 # The public documents stay simple: no measurements, no test counts, no list of where things were
 # run or with which versions. One plain line says where it runs.
-simple_docs=("$HUB/README.md" "$HUB/llms.txt" "$HUB"/packs/*/README.md "$HUB"/packs/*/skills/*/CHEATSHEET.md "$HUB"/packs/*/skills/*/SKILL.md)
+simple_docs=("$HUB/README.md" "$HUB/CONTRIBUTING.md" "$HUB/llms.txt" "$HUB"/packs/*/README.md "$HUB"/packs/*/docs/reference.md "$HUB"/packs/*/skills/*/CHEATSHEET.md "$HUB"/packs/*/skills/*/SKILL.md)
 check "documents: no 'Tested so far' section or 'Tested' column" bash -c '! grep -lE "Tested so far|\| Tested \|" "$@"' _ "${simple_docs[@]}"
-check "documents: no measured figures" bash -c '! grep -liE "in trials|as measured|measured so far|measured:|[0-9],[0-9]{3} tokens|[0-9]k tokens|[0-9] ?min and" "$@"' _ "${simple_docs[@]}"
+check "documents: no measured figures" bash -c '! grep -liE "in trials|as measured|measured so far|measured:|[0-9],[0-9]{3} tokens|[0-9]k tokens|[0-9] ?min and|sample project|in a real session|(jscpd|knip|vulture) [0-9]" "$@"' _ "${simple_docs[@]}"
 for doc in "$HUB/README.md" "$HUB"/packs/*/README.md; do
   check "${doc#"$HUB"/}: one plain line says where it runs" grep -qF 'Runs on Linux, macOS and WSL.' "$doc"
   check "${doc#"$HUB"/}: says other tools follow their documentation" grep -qF 'support for other tools follows their documentation' "$doc"

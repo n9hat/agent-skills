@@ -38,7 +38,7 @@
 
 **Scratch database** (full mode; `S=scripts/scratch-db.sh` in the skill folder)
 ```bash
-$S up postgres --id rev1 --image postgres:16  # also --timeout SECONDS
+$S up postgres --id rev1 --image postgres:18  # also --timeout SECONDS
 $S exec rev1 "EXPLAIN ANALYZE SELECT ..."     # or SQL on stdin; --timeout
 $S exec rev1 --var brand=17 < plan.sql        # psql/sqlcmd variables
 $S url rev1                                   # full URL: only under env -i
